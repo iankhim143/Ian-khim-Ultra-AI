@@ -1,0 +1,38 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+frontend/.env
+frontend/.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Runtime data, logs, local models, exports
+data/
+exports/
+*.db
+*.db-wal
+*.db-shm
+*.log
+*.gguf
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

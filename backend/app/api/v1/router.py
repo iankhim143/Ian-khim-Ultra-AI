@@ -1,0 +1,14 @@
+"""Version 1 API router aggregation."""
+
+from fastapi import APIRouter
+
+from app.api.v1.conversations import router as conversations_router
+from app.api.v1.health import router as health_router
+from app.api.v1.projects import router as projects_router
+from app.api.v1.settings import router as settings_router
+
+api_v1_router = APIRouter(prefix="/api/v1")
+api_v1_router.include_router(health_router)
+api_v1_router.include_router(projects_router)
+api_v1_router.include_router(conversations_router)
+api_v1_router.include_router(settings_router)

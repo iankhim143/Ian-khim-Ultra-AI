@@ -1,0 +1,91 @@
+# DEVELOPMENT ROADMAP — IANKHIM ULTRA
+
+> **Tagline:** *Your Roblox Development Intelligence*  
+> **Hardware Target:** Intel Core i3-2100 | 12 GB RAM | GTX 660 2 GB | SSD | Windows 10 Pro (CPU-first inference)
+
+---
+
+## Phase Overview
+
+| Phase | Name | Status | Scope Summary |
+|---|---|---|---|
+| **1** | Project Foundation & Architecture | **Implemented (Runtime Tests Pending)** | Workspace audit, architecture docs, roadmap, repo scaffold, backend/frontend foundations, config/logging/health endpoints, verification scripts. |
+| **2** | Frontend & Dashboard | **Implemented (Runtime Tests Pending)** | Dark developer shell, navigation rail, dashboard, responsive layout, module views wired to live `/api/v1/health` & `/api/v1/system/info` with honest phase gates. |
+| **3** | Backend & Database | **Implemented (Runtime Tests Pending)** | SQLite WAL schema & migrations, projects, project_files, project_memories, conversations, messages, settings CRUD APIs, path-traversal guards. |
+| **4** | Local AI Inference | Planned | Abstract `InferenceProvider`, Ollama adapter, llama.cpp adapter, streaming SSE, CPU-safe defaults for i3-2100. |
+| **5** | Roblox Knowledge Engine | Planned | Curated local Roblox/Luau Markdown corpus, chunker, SQLite FTS5 RAG retriever, citations in responses. |
+| **6** | Specialized AI Modes | Planned | 8 dedicated mode orchestrators (Builder, Coder, Debugger, Architect, Planner, Auditor, Optimizer, Chat) with tailored system prompts & context budgets. |
+| **7** | Complete Roblox Game Builder | Planned | Structured multi-file game generation (GDD, mechanics, economy, UI, Server/Local/ModuleScripts, Remotes, DataStores, testing guide). |
+| **8** | Project Management & Export | Planned | Virtual Roblox Explorer tree, multi-file Luau code viewer/editor, project memory persistence, valid `.zip` export + `.rbxlx`/Rojo-compatible layout. |
+| **9** | Model Management | Planned | Local GGUF scanner, Ollama model list/pull status, CPU RAM estimator for 12 GB host, active model/adapter switcher. |
+| **10** | Roblox Studio Integration | Planned | Optional local HTTP sync plugin bridge (`localhost`) for importing generated scripts into Roblox Studio + Rojo `default.project.json` export. |
+| **11** | Testing & Optimization | Planned | End-to-end API/UI tests, Luau syntax linting hooks, RAG retrieval accuracy benchmarks, RAM/latency profiling on i3-2100. |
+| **12** | Local & Own-Server Deployment | Planned | One-click Windows local launcher scripts, production static serving, Docker/reverse-proxy templates for self-hosted server deployment. |
+
+---
+
+## Detailed Phase Breakdown
+
+### Phase 1: Project Foundation & Architecture (Current)
+- **Deliverables:**
+  - `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `PROJECT_PROGRESS.md`, `CHANGELOG.md`, `README.md`
+  - `.gitignore`, `.env.example`, `frontend/.env.example`
+  - `backend/` FastAPI foundation: `config.py`, `logging.py`, `exceptions.py`, `main.py`, `/api/v1/health`, `/api/v1/system/info`, `pytest` suite
+  - `frontend/` React + TypeScript + Vite foundation: typed env, `apiClient.ts`, dark developer token stylesheet, minimal foundation status view connected to `/api/v1/health`
+  - `scripts/verify-foundation.ps1` verification script
+- **Exit Criteria:**
+  - Foundation files cleanly structured with zero secret leaks and zero dummy UI buttons.
+  - Structural verification passes; `pytest` and `vite build` ready to execute once Python 3.11+ and Node.js 20+ are installed.
+
+### Phase 2: Frontend & Dashboard
+- Dark developer IDE-inspired shell (no generic chat clone layout).
+- Left rail navigation for all platform modules: Dashboard, AI Workspace, Game Builder, Projects, Code Viewer/Editor, Knowledge Base, Model Manager, Settings.
+- Live backend health & active deployment mode indicator.
+- Keyboard-friendly layout and responsive breakpoints.
+
+### Phase 3: Backend & Database
+- SQLite database initialization (`WAL` mode, foreign keys enabled).
+- Tables: `projects`, `project_files`, `project_memories`, `conversations`, `messages`, `settings`.
+- Full REST endpoints with Pydantic validation and automated `pytest` DB integration tests.
+
+### Phase 4: Local AI Inference
+- `InferenceProvider` base interface.
+- `OllamaProvider` & `LlamaCppProvider` adapters with timeout/retry and SSE token streaming.
+- Safe CPU defaults (`num_ctx=4096`, thread auto-tuning for 4 logical threads on i3-2100).
+
+### Phase 5: Roblox Knowledge Engine
+- Local `.md` docs for Roblox Services, Luau `--!strict`, Client-Server Security, DataStoreService, RemoteEvents, UI, Physics, NPCs, Multiplayer, Performance.
+- Indexing pipeline into SQLite FTS5 + snippet highlighting + Knowledge Base UI browser/search.
+
+### Phase 6: Specialized AI Modes
+- Mode registry & prompt templates for Builder, Coder, Debugger, Architect, Planner, Auditor, Optimizer, Chat.
+- Mode-specific RAG filtering and project memory injection.
+
+### Phase 7: Complete Roblox Game Builder
+- Multi-stage structured builder pipeline outputting:
+  - GDD & system specs
+  - Organized script files (`ServerScriptService`, `ReplicatedStorage`, `StarterPlayerScripts`, `StarterGui`)
+  - RemoteEvent/RemoteFunction manifest & DataStore module
+  - Studio testing checklist (clearly tagged as unverified until run in Roblox Studio).
+
+### Phase 8: Project Management & Export
+- Create/edit/archive Roblox projects.
+- Virtual Roblox Explorer tree + syntax-highlighted Luau code viewer/editor.
+- Project memory panel (persisted architecture decisions & constraints).
+- Streaming `.zip` project export containing structured scripts, `README.md`, and `default.project.json`.
+
+### Phase 9: Model Management
+- Inspect local `.gguf` files and Ollama models.
+- RAM budget advisor tailored to 12 GB RAM / CPU-only hosts.
+- Switch active inference adapter & default model per mode.
+
+### Phase 10: Roblox Studio Integration
+- Rojo-compatible project structure + optional local Roblox Studio companion Lua plugin script to pull/sync files from IANKHIM ULTRA's local server.
+
+### Phase 11: Testing & Optimization
+- Full regression test suite (backend + frontend + RAG relevance tests).
+- Memory/latency profiling on i3-2100 and bundle size optimization.
+
+### Phase 12: Local & Own-Server Deployment
+- Windows `.bat`/`.ps1` launcher for Local PC mode.
+- Production server deployment guide + systemd/Docker/Caddy config for Own-Server mode.
