@@ -666,8 +666,16 @@
   cursor: pointer;
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   background: #2563eb;
+}
+
+.btn-primary:disabled {
+  background: var(--bg-elevated);
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+  opacity: 0.72;
+  cursor: not-allowed;
 }
 
 .btn-secondary {

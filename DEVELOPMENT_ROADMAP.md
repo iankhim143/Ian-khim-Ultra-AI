@@ -1,7 +1,8 @@
 # DEVELOPMENT ROADMAP — IANKHIM ULTRA
 
 > **Tagline:** *Your Roblox Development Intelligence*  
-> **Hardware Target:** Intel Core i3-2100 | 12 GB RAM | GTX 660 2 GB | SSD | Windows 10 Pro (CPU-first inference)
+> **Hardware Target:** Intel Core i3-2100 | 12 GB RAM | GTX 660 2 GB | SSD | Windows 10 Pro (CPU-first inference)  
+> **Audit Host (2026-12-22):** AMD Ryzen 3 3200G (4C/4T) | 8 GB RAM (~5.9 GB usable) | Radeon Vega 8 iGPU | Windows 10 Pro — *size Phase 4/9 defaults accordingly*
 
 ---
 
@@ -9,9 +10,9 @@
 
 | Phase | Name | Status | Scope Summary |
 |---|---|---|---|
-| **1** | Project Foundation & Architecture | **Implemented (Runtime Tests Pending)** | Workspace audit, architecture docs, roadmap, repo scaffold, backend/frontend foundations, config/logging/health endpoints, verification scripts. |
-| **2** | Frontend & Dashboard | **Implemented (Runtime Tests Pending)** | Dark developer shell, navigation rail, dashboard, responsive layout, module views wired to live `/api/v1/health` & `/api/v1/system/info` with honest phase gates. |
-| **3** | Backend & Database | **Implemented (Runtime Tests Pending)** | SQLite WAL schema & migrations, projects, project_files, project_memories, conversations, messages, settings CRUD APIs, path-traversal guards. |
+| **1** | Project Foundation & Architecture | **Verified (Runtime Passed)** | Workspace audit, architecture docs, roadmap, repo scaffold, backend/frontend foundations, config/logging/health endpoints, verification scripts. |
+| **2** | Frontend & Dashboard | **Verified (Runtime Passed)** | Dark developer shell, navigation rail, dashboard, responsive layout, module views wired to live `/api/v1/health` & `/api/v1/system/info` with honest phase gates. |
+| **3** | Backend & Database | **Verified (Runtime Passed)** | SQLite WAL schema & migrations, projects, project_files, project_memories, conversations, messages, settings CRUD APIs, path-traversal guards. |
 | **4** | Local AI Inference | Planned | Abstract `InferenceProvider`, Ollama adapter, llama.cpp adapter, streaming SSE, CPU-safe defaults for i3-2100. |
 | **5** | Roblox Knowledge Engine | Planned | Curated local Roblox/Luau Markdown corpus, chunker, SQLite FTS5 RAG retriever, citations in responses. |
 | **6** | Specialized AI Modes | Planned | 8 dedicated mode orchestrators (Builder, Coder, Debugger, Architect, Planner, Auditor, Optimizer, Chat) with tailored system prompts & context budgets. |
@@ -26,7 +27,7 @@
 
 ## Detailed Phase Breakdown
 
-### Phase 1: Project Foundation & Architecture (Current)
+### Phase 1: Project Foundation & Architecture (Implemented — Runtime Tests Pending)
 - **Deliverables:**
   - `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `PROJECT_PROGRESS.md`, `CHANGELOG.md`, `README.md`
   - `.gitignore`, `.env.example`, `frontend/.env.example`

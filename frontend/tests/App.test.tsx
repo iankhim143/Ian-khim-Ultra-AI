@@ -86,7 +86,7 @@ describe("IANKHIM ULTRA IDE shell", () => {
       expect(screen.getByText("API ONLINE")).toBeInTheDocument();
     });
     expect(screen.getByText("Connected")).toBeInTheDocument();
-    expect(screen.getByText(/qwen2\.5-coder:3b/)).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).getByText(/qwen2\.5-coder:3b/)).toBeInTheDocument();
   });
 
   it("renders offline state and retries cleanly when backend is unreachable", async () => {

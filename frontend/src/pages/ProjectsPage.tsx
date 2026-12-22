@@ -87,13 +87,11 @@ export function ProjectsPage() {
     setError(null);
     try {
       await apiClient.deleteProject(projectId);
-      setProjects((prev) => {
-        const next = prev.filter((p) => p.id !== projectId);
-        if (selectedId === projectId) {
-          setSelectedId(next[0]?.id ?? null);
-        }
-        return next;
-      });
+      const next = projects.filter((p) => p.id !== projectId);
+      setProjects(next);
+      if (selectedId === projectId) {
+        setSelectedId(next[0]?.id ?? null);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to delete project.");
     }

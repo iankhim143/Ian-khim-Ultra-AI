@@ -1,8 +1,8 @@
 # ARCHITECTURE — IANKHIM ULTRA
 
 > **Tagline:** *Your Roblox Development Intelligence*  
-> **Version:** 0.1.0 (Phase 1 — Foundation)  
-> **Last Updated:** 2026-12-17
+> **Version:** 0.3.0-phase3 (Phases 1–3 runtime-verified on Python 3.15.3 / Node 26.15.1)  
+> **Last Updated:** 2026-12-22
 
 ---
 
@@ -20,6 +20,7 @@
    - **Storage:** SSD
    - **OS:** Windows 10 Pro (64-bit)
    - **Implication:** Default to CPU inference (`n_gpu_layers = 0` or optional tiny offload only if explicitly verified), AVX1/non-AVX2 compatible `llama.cpp` or Ollama builds, small GGUF quantizations (`Q4_K_M`, `Q4_0`, `Q5_K_M`) in the 1.5B–4B parameter range (`~1.2 GB – 2.8 GB` RAM footprint), conservative context lengths (`4096–8192` tokens), and low memory overhead for the web server and database.
+   - **Audit Host Note (2026-12-22):** The current audit workstation is **AMD Ryzen 3 3200G (4C/4T)**, **8 GB DDR4-2667 (5.9 GB usable RAM after ~2 GB Vega 8 iGPU reservation)**, **AMD Radeon Vega 8**, **Windows 10 Pro (10.0.19045)**. Because usable RAM is 5.9 GB (less than half the 12 GB target), model selection should also support 1.5B–2B quantized models with tight context budgets (`2048–4096`).
 4. **Decoupled Frontend & Backend:** Strict separation between the React/TypeScript UI and the FastAPI Python backend. No secrets ever enter frontend bundles or client code.
 5. **Modular Roblox Output:** Game Builder produces organized multi-file Roblox architectures (`ServerScriptService`, `ReplicatedStorage`, `StarterPlayerScripts`, `StarterGui`, `ServerStorage`) rather than monolithic single-file scripts.
 
@@ -87,10 +88,10 @@
 
 ---
 
-## 4. Target Directory Layout
+## 4. Current Directory Layout (Audited 2026-12-22)
 
 ```text
-Ian khim Ultra/
+Ian-khim-Ultra-AI-main/
 ├── ARCHITECTURE.md
 ├── DEVELOPMENT_ROADMAP.md
 ├── PROJECT_PROGRESS.md
@@ -103,20 +104,25 @@ Ian khim Ultra/
 │   ├── requirements.txt
 │   ├── app/
 │   │   ├── __init__.py
-│   │   ├── main.py                 # FastAPI app factory & middleware
-│   │   ├── api/
-│   │   │   └── v1/
-│   │   │       ├── router.py       # API v1 router registry
-│   │   │       └── health.py       # Health & non-secret runtime info
+│   │   ├── main.py                 # FastAPI app factory, CORS, lifespan DB init
+│   │   ├── api/v1/
+│   │   │   ├── router.py           # API v1 router registry
+│   │   │   ├── health.py           # /health & /system/info
+│   │   │   ├── projects.py         # Projects, files, memories CRUD
+│   │   │   ├── conversations.py    # Conversations & messages CRUD
+│   │   │   └── settings.py         # Non-secret SQLite settings CRUD
 │   │   ├── core/
 │   │   │   ├── config.py           # Typed pydantic-settings config
 │   │   │   ├── exceptions.py       # Structured API error handling
-│   │   │   └── logging.py          # Console + rotating file logs
-│   │   └── schemas/
-│   │       └── health.py           # Health & system status schemas
-│   └── tests/
-│       ├── test_config.py
-│       └── test_health.py
+│   │   │   ├── logging.py          # Console + rotating file logs
+│   │   │   └── validators.py       # Path-traversal & secret-key guards
+│   │   ├── db/
+│   │   │   ├── connection.py       # DatabaseManager (SQLite WAL + FK)
+│   │   │   ├── dependencies.py     # FastAPI get_db dependency
+│   │   │   └── migrations.py       # Versioned schema migration 001
+│   │   ├── schemas/                # health, projects, conversations, settings
+│   │   └── services/               # common, project, conversation, settings
+│   └── tests/                      # conftest + 5 unit/API/DB test modules
 ├── frontend/
 │   ├── .env.example
 │   ├── index.html
@@ -124,21 +130,26 @@ Ian khim Ultra/
 │   ├── tsconfig.json
 │   ├── tsconfig.node.json
 │   ├── vite.config.ts
-│   └── src/
-│       ├── main.tsx
-│       ├── App.tsx
-│       ├── config/
-│       │   └── env.ts
-│       ├── services/
-│       │   └── apiClient.ts
-│       └── styles/
-│           └── tokens.css
-├── knowledge/                      # Phase 5: Local Roblox & Luau KB docs
-├── data/                           # Git-ignored runtime SQLite DB, logs, models
-├── exports/                        # Git-ignored generated Roblox ZIP exports
+│   ├── vitest.config.ts
+│   ├── src/
+│   │   ├── main.tsx
+│   │   ├── vite-env.d.ts           # Vite client ambient types for import.meta.env
+│   │   ├── App.tsx
+│   │   ├── config/env.ts
+│   │   ├── hooks/useBackendStatus.ts
+│   │   ├── services/apiClient.ts
+│   │   ├── types/navigation.ts
+│   │   ├── components/             # Icons, ModuleNotice, Sidebar, StatusBar, TopBar
+│   │   ├── pages/                  # DashboardPage, ModulePages, ProjectsPage, SettingsPage
+│   │   └── styles/                 # tokens.css, layout.css
+│   └── tests/                      # setup, env, apiClient, App, ProjectsPage
+├── knowledge/
+│   └── README.md                   # Placeholder (corpus planned for Phase 5)
 └── scripts/
-    └── verify-foundation.ps1       # Automated environment & foundation checks
+    └── verify-foundation.ps1       # Automated structural verification checks
 ```
+
+> Runtime directories `data/` and `exports/` are git-ignored and created automatically on backend startup.
 
 ---
 
@@ -192,4 +203,6 @@ Indexed in SQLite FTS5 for deterministic, offline retrieval injected into prompt
 ## 6. Security & Configuration Boundaries
 - Secrets and deployment overrides live exclusively in `.env` (never committed; `.env.example` documents safe placeholders).
 - Frontend reads only `VITE_*` public settings (`VITE_API_BASE_URL`).
-- Backend validates all inputs via Pydantic schemas, enforces path-traversal checks on project file & ZIP export paths, and masks sensitive config values in `/api/v1/system/info`.
+- Backend validates all inputs via Pydantic schemas, enforces path-traversal checks on project file paths, rejects secret-like keys in `/api/v1/settings`, and masks sensitive config values in `/api/v1/system/info`.
+- **Audit Gap (2026-12-22):** `SERVER_ACCESS_TOKEN` is currently declared and masked, **not enforced** by any FastAPI middleware or dependency. Enforcement is required before using `DEPLOYMENT_MODE=server`.
+- **Audit Gap (2026-12-22):** Preferences saved via `/api/v1/settings` (SQLite) are currently decoupled from backend `Settings` (`.env`/defaults) and do not perform typed validation on numeric ranges.

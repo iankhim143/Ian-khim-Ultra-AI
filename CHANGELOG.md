@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Verification] - 2026-12-22
+
+### Environment & Runtime Verification
+- Verified installed runtimes: Git `2.56.1.windows.2`, Python `3.15.3` (split across `C:\Python315` and `AppData\Local\Programs\Python\Python315`), Node.js `v26.15.1`, npm `11.21.3` (`npm.cmd`).
+- Verified Python `3.15.3` binary wheel compatibility (`--only-binary=:all:`) for all `backend/requirements.txt` packages (`fastapi 0.168.4`, `uvicorn 0.58.0`, `pydantic 2.14.4`, `pydantic-core 2.50.5 cp315`, `pydantic-settings 2.16.4`, `httpx 0.29.0`, `pytest 8.4.2`, etc.).
+- Created `backend/.venv/` and installed backend dependencies; installed frontend dependencies (`frontend/node_modules/`, generated `frontend/package-lock.json`).
+- Executed `pytest` (**17 passed, 1 warning**), `vitest` (**4 files, 8/8 passed** after fix), `tsc -b && vite build` (**passed** after fix), and live FastAPI + SQLite WAL + CORS + Vite HTTP smoke tests (all CRUD routes, path-traversal 400, secret-key 400, cascade deletes, rotating log output).
+
+### Fixed (Verified Small Defects)
+- Added `frontend/src/vite-env.d.ts` (`/// <reference types="vite/client" />`) to fix `tsc -b` error `TS2339: Property 'env' does not exist on type 'ImportMeta'`.
+- Scoped `frontend/tests/App.test.tsx` assertion (`within(screen.getByRole("main"))`) to fix duplicate `/qwen2\.5-coder:3b/` match between `DashboardPage` and `StatusBar`.
+- Added `.btn-primary:disabled` styling in `frontend/src/styles/layout.css` so disabled submit buttons appear disabled.
+- Removed `setSelectedId` side effect from inside `setProjects`'s state updater callback in `frontend/src/pages/ProjectsPage.tsx`.
+
+## [Audit] - 2026-12-22
+
+### Verified Findings (No Code Changes)
+- Completed full read-only audit of backend, frontend, database layer, knowledge base, scripts, documentation, and host environment.
+- Executed `scripts/verify-foundation.ps1`: **73 passed, 0 failed, 2 skipped** (`pytest` and `vitest`/`vite build` remain blocked because Python 3.11+, Node.js 20+, and Git are not installed on this host).
+- Identified hardware mismatch on current audit host: AMD Ryzen 3 3200G (4C/4T), 8 GB DDR4-2667 (**5.9 GB usable RAM** after ~2 GB Vega 8 iGPU reservation) vs documented i3-2100 / 12 GB RAM target.
+- Documented verified code/contract gaps: unenforced `SERVER_ACCESS_TOKEN`, SQLite settings decoupled from `.env` config, missing `apiClient.ts` wrappers for `project_files`/`conversations`/`messages`/`PATCH`/`deleteSetting`, minor React/CSS issues (`ProjectsPage` state updater, `.btn-primary:disabled`, silent settings load error), `executescript()` implicit commit in `DatabaseManager.initialize()`, version/doc drift, and empty `knowledge/` corpus.
+- Updated `PROJECT_PROGRESS.md`, `DEVELOPMENT_ROADMAP.md`, and `ARCHITECTURE.md` to reflect verified audit findings.
+
 ## [0.3.0-phase3] - 2026-12-17
 
 ### Added
