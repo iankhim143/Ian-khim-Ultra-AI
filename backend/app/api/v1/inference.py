@@ -12,6 +12,7 @@ from app.ai.types import ChatMessage, ModelInfo
 from app.core.config import Settings, get_settings
 from app.db.connection import DatabaseManager
 from app.db.dependencies import get_db
+from app.knowledge.service import KnowledgeCitation
 from app.schemas.inference import (
     AiModeResponse,
     AiModesResponse,
@@ -24,6 +25,7 @@ from app.schemas.inference import (
     ModelInfoResponse,
     ModelsListResponse,
 )
+from app.schemas.knowledge import KnowledgeCitationResponse
 
 router = APIRouter(prefix="/inference", tags=["inference"])
 
@@ -138,6 +140,19 @@ def list_ai_modes(
     )
 
 
+def _to_citation_schema(citation: KnowledgeCitation) -> KnowledgeCitationResponse:
+    return KnowledgeCitationResponse(
+        citation_id=citation.citation_id,
+        doc_id=citation.doc_id,
+        chunk_id=citation.chunk_id,
+        title=citation.title,
+        domain=citation.domain,
+        heading=citation.heading,
+        source_path=citation.source_path,
+        score=citation.score,
+    )
+
+
 @router.post("/generate", response_model=GenerateResponse)
 async def generate_completion(
     payload: GenerateRequest,
@@ -148,7 +163,7 @@ async def generate_completion(
         if payload.messages
         else None
     )
-    result = await svc.generate(
+    result, citations = await svc.generate(
         mode_id=payload.mode,
         prompt=payload.prompt,
         messages=messages,
@@ -156,6 +171,9 @@ async def generate_completion(
         model=payload.model,
         temperature=payload.temperature,
         max_tokens=payload.max_tokens,
+        use_rag=payload.use_rag,
+        rag_top_k=payload.rag_top_k,
+        rag_domain=payload.rag_domain,
     )
     return GenerateResponse(
         content=result.content,
@@ -167,6 +185,7 @@ async def generate_completion(
         completion_tokens=result.completion_tokens,
         duration_ms=result.duration_ms,
         verified=result.verified,
+        citations=[_to_citation_schema(c) for c in citations],
     )
 
 
@@ -180,7 +199,7 @@ async def stream_completion(
         if payload.messages
         else None
     )
-    options, active_mode, chunk_iter = await svc.stream(
+    options, active_mode, citations, chunk_iter = await svc.stream(
         mode_id=payload.mode,
         prompt=payload.prompt,
         messages=messages,
@@ -188,6 +207,9 @@ async def stream_completion(
         model=payload.model,
         temperature=payload.temperature,
         max_tokens=payload.max_tokens,
+        use_rag=payload.use_rag,
+        rag_top_k=payload.rag_top_k,
+        rag_domain=payload.rag_domain,
     )
 
     async def event_stream() -> AsyncIterator[str]:
@@ -199,6 +221,7 @@ async def stream_completion(
                 "context_length": options.context_length,
                 "max_tokens": options.max_tokens,
                 "verified": False,
+                "citations": [_to_citation_schema(c).model_dump() for c in citations],
             },
         )
         async for chunk in chunk_iter:

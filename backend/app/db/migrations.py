@@ -83,4 +83,48 @@ MIGRATIONS: tuple[Migration, ...] = (
             ON messages(conversation_id);
         """,
     ),
+    Migration(
+        version=2,
+        name="002_knowledge_fts5",
+        sql="""
+        CREATE TABLE IF NOT EXISTS knowledge_documents (
+            id TEXT PRIMARY KEY,
+            source_path TEXT NOT NULL UNIQUE,
+            title TEXT NOT NULL,
+            domain TEXT NOT NULL DEFAULT 'general',
+            tags TEXT NOT NULL DEFAULT '',
+            summary TEXT NOT NULL DEFAULT '',
+            content_hash TEXT NOT NULL,
+            chunk_count INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS knowledge_chunks (
+            id TEXT PRIMARY KEY,
+            doc_id TEXT NOT NULL REFERENCES knowledge_documents(id) ON DELETE CASCADE,
+            chunk_index INTEGER NOT NULL,
+            heading TEXT NOT NULL DEFAULT '',
+            content TEXT NOT NULL,
+            token_estimate INTEGER NOT NULL DEFAULT 0,
+            UNIQUE(doc_id, chunk_index)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_knowledge_documents_domain
+            ON knowledge_documents(domain);
+        CREATE INDEX IF NOT EXISTS idx_knowledge_chunks_doc_id
+            ON knowledge_chunks(doc_id);
+
+        CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_chunks_fts USING fts5(
+            title,
+            heading,
+            domain,
+            tags,
+            content,
+            chunk_id UNINDEXED,
+            doc_id UNINDEXED,
+            source_path UNINDEXED,
+            tokenize = 'porter unicode61'
+        );
+        """,
+    ),
 )

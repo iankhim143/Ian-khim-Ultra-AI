@@ -107,4 +107,29 @@ describe("apiClient", () => {
       { url: "http://127.0.0.1:8000/api/v1/settings/default_model", method: "DELETE" },
     ]);
   });
+
+  it("wires Phase 5 knowledge base endpoints cleanly", async () => {
+    const calls: Array<{ url: string; method: string }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        calls.push({ url: String(input), method: init?.method ?? "GET" });
+        return { ok: true, status: 200, json: async () => ({}) };
+      })
+    );
+
+    await apiClient.getKnowledgeStats();
+    await apiClient.listKnowledgeDocuments("datastore");
+    await apiClient.getKnowledgeDocument("doc-1");
+    await apiClient.searchKnowledge({ query: "UpdateAsync", domain: "datastore", limit: 3 });
+    await apiClient.reindexKnowledge(true);
+
+    expect(calls).toEqual([
+      { url: "http://127.0.0.1:8000/api/v1/knowledge/stats", method: "GET" },
+      { url: "http://127.0.0.1:8000/api/v1/knowledge/documents?domain=datastore", method: "GET" },
+      { url: "http://127.0.0.1:8000/api/v1/knowledge/documents/doc-1", method: "GET" },
+      { url: "http://127.0.0.1:8000/api/v1/knowledge/search", method: "POST" },
+      { url: "http://127.0.0.1:8000/api/v1/knowledge/reindex", method: "POST" },
+    ]);
+  });
 });

@@ -3,6 +3,7 @@ import type { BackendStatusState } from "../hooks/useBackendStatus";
 import { useInferenceStatus } from "../hooks/useInferenceStatus";
 import { ModuleNotice } from "../components/ModuleNotice";
 
+export { KnowledgePage } from "./KnowledgePage";
 export { WorkspacePage } from "./WorkspacePage";
 
 const SAMPLE_SCRIPTS = [
@@ -137,48 +138,6 @@ export function EditorPage() {
           </div>
           <pre className="code-block">{current.code}</pre>
         </article>
-      </section>
-    </div>
-  );
-}
-
-export function KnowledgePage() {
-  const domains = [
-    "Roblox Services",
-    "Luau --!strict Syntax",
-    "Server-Client Architecture",
-    "DataStoreService & Retries",
-    "RemoteEvents & Security",
-    "UI & TweenService",
-    "Physics & Raycasting",
-    "NPCs & PathfindingService",
-    "Multiplayer Replication",
-    "Exploit Mitigation",
-    "Performance Optimization",
-  ];
-
-  return (
-    <div className="page-stack">
-      <ModuleNotice
-        phase="Phase 5"
-        title="Roblox Knowledge Engine (Local RAG)"
-        summary="Offline documentation retrieval powered by SQLite FTS5 BM25 ranking so local models retrieve accurate Roblox API patterns without external internet dependencies."
-        capabilities={[
-          "Zero cloud vector DB overhead — fast FTS5 retrieval on Core i3-2100",
-          "Source citations surfaced alongside generated Luau code",
-        ]}
-        actionLabel="Search Knowledge Index"
-      />
-
-      <section className="panel">
-        <h3 className="panel-title">Planned Knowledge Domains (11)</h3>
-        <div className="tag-cloud">
-          {domains.map((domain) => (
-            <span key={domain} className="domain-chip">
-              {domain}
-            </span>
-          ))}
-        </div>
       </section>
     </div>
   );

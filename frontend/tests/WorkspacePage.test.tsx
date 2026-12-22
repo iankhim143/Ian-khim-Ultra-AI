@@ -105,7 +105,7 @@ describe("WorkspacePage (Phase 4)", () => {
             ok: true,
             status: 200,
             body: makeSseStream([
-              'event: meta\ndata: {"model":"qwen2.5-coder:1.5b","mode":"coder","context_length":2048,"max_tokens":512}\n\n',
+              'event: meta\ndata: {"model":"qwen2.5-coder:1.5b","mode":"coder","context_length":2048,"max_tokens":512,"citations":[{"citation_id":"KB-1","doc_id":"doc-1","chunk_id":"chunk-1","title":"Luau Strict","domain":"luau","heading":"Types","source_path":"02-luau-strict.md","score":2.5}]}\n\n',
               'event: token\ndata: {"delta":"--!strict\\n"}\n\n',
               'event: token\ndata: {"delta":"return {}"}\n\n',
               'event: done\ndata: {"model":"qwen2.5-coder:1.5b","provider":"ollama","completion_tokens":4,"done_reason":"stop"}\n\n',
@@ -134,5 +134,6 @@ describe("WorkspacePage (Phase 4)", () => {
     expect(within(transcript).getByText(/--!strict/)).toBeInTheDocument();
     expect(within(transcript).getByText(/return \{\}/)).toBeInTheDocument();
     expect(within(transcript).getByText("Unverified in Studio")).toBeInTheDocument();
+    expect(within(transcript).getByText("KB-1 · luau")).toBeInTheDocument();
   });
 });

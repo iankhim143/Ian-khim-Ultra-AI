@@ -1,15 +1,15 @@
 # PROJECT PROGRESS — IANKHIM ULTRA
 
 **Last Updated:** 2026-12-22  
-**Current Phase:** Phase 4 — Local AI Inference (Hardened & Fully Verified)  
-**Overall Status:** Pre-Phase 4 hardening & Phase 4 architecture complete and verified (**`verify-foundation.ps1`: 76 passed, 0 failed, 0 skipped**; **41/41 backend `pytest`**, **11/11 frontend `vitest`**, **`tsc -b && vite build` passed**). Live Ollama/llama.cpp inference awaits user approval and manual model installation.
+**Current Phase:** Phase 5 — Roblox Knowledge Engine (SQLite FTS5 RAG) (Verified)  
+**Overall Status:** Phases 1–5 complete and verified (**`verify-foundation.ps1`: 85 passed, 0 failed, 0 skipped**; **47/47 backend `pytest`**, **13/13 frontend `vitest`**, **`tsc -b && vite build` passed**). Live Ollama/llama.cpp inference awaits user approval and manual model installation.
 
 ---
 
 ## 1. Environment, Hardware & Git Status Check (2026-12-22)
 
 - **Workspace Path:** `c:\Users\user\Downloads\Ian-khim-Ultra-AI-main\Ian-khim-Ultra-AI-main`
-- **Git Status:** `git version 2.56.1.windows.2` installed; no `.git` repository initialized yet in this folder.
+- **Git Status:** `git version 2.56.1.windows.2` installed; initialized and tracked on branch `main` (`origin/main`).
 - **Installed Runtimes (Verified):**
   - **Git:** `2.56.1.windows.2` (`C:\Program Files\Git\cmd\git.exe`)
   - **Python:** `3.15.3` (`C:\Python315\python.exe`, `py -3.15`) — **split installation**: executables in `C:\Python315\`, stdlib/pip/Scripts in `C:\Users\user\AppData\Local\Programs\Python\Python315\`. `python` on PATH still hits the WindowsApps Store stub.
@@ -88,16 +88,28 @@
 - [x] **Read-Only Local GGUF Discovery (`llamacpp.py`, `registry.py`, `service.py`):** Added `scan_local_gguf_models()` so `LlamaCppProvider` honestly reports `.gguf` files in `data/models/` without loading or downloading anything.
 - [x] **Tests Added (`test_security_and_hardening.py`, `apiClient.test.ts`):** 17 new backend test cases + 1 comprehensive frontend API client test covering every fix.
 
+### Phase 5: Roblox Knowledge Engine — SQLite FTS5 RAG (Completed — 2026-12-22)
+- [x] **Curated Offline Roblox/Luau Corpus (`knowledge/`):** Added 11 structured Markdown docs with lightweight frontmatter covering `services`, `luau` (`--!strict`), `architecture`, `datastore`, `remotes`, `ui`, `physics`, `npcs`, `multiplayer`, `security`, and `performance`.
+- [x] **SQLite FTS5 Schema Migration (`002_knowledge_fts5` in `backend/app/db/migrations.py`):** Added `knowledge_documents`, `knowledge_chunks`, and `knowledge_chunks_fts` virtual table (`porter unicode61`).
+- [x] **Knowledge Engine (`backend/app/knowledge/`):**
+  - `chunker.py`: Pure-stdlib frontmatter parser + heading-aware chunker preserving fenced Luau blocks and conservative token estimates.
+  - `query.py`: Syntax-safe FTS5 query tokenizer/sanitizer preventing operator errors on Luau snippets (`--!strict`, `DataStore:UpdateAsync()`).
+  - `service.py`: Incremental SHA-256 indexing with orphan cleanup, BM25 weighted search (`title`, `heading`, `domain`, `tags`, `content`), citation IDs (`[KB-n]`), and hardware-budget-safe `build_rag_context()`.
+- [x] **REST API & Startup Indexing (`backend/app/api/v1/knowledge.py`, `schemas/knowledge.py`, `main.py`):** Added `/stats`, `/documents`, `/documents/{doc_id}`, `/search`, `/reindex`; idempotent auto-indexing runs on FastAPI startup; updated `/api/v1/health` phase to `phase-5-knowledge` and reconciled version to `0.5.0`.
+- [x] **Inference RAG Integration (`backend/app/ai/service.py`, `api/v1/inference.py`, `schemas/inference.py`):** Added `use_rag`, `rag_top_k`, and `rag_domain` to `/generate` and `/stream`; injects compact local references capped by active hardware profile (`1200` / `2000` / `3000` chars) and returns `citations` in JSON and SSE `meta` events.
+- [x] **Frontend Knowledge Base & Workspace Citations:** Built live `KnowledgePage.tsx` (index stats, domain filter chips, FTS5 search with safe React `<mark>` highlighting, document/chunk viewer, reindex button), added RAG grounding toggle & citation chips in `WorkspacePage.tsx`, and extended `apiClient.ts`.
+- [x] **Automated Tests:** Added `backend/tests/test_knowledge.py` (6 comprehensive unit/API/RAG suites), `frontend/tests/KnowledgePage.test.tsx`, plus RAG citation coverage in `WorkspacePage.test.tsx` and Knowledge endpoint checks in `apiClient.test.ts`.
+
 ---
 
 ## 3. Verification & Test Status (2026-12-22)
 
 | Check | Status | Notes |
 |---|---|---|
-| `scripts/verify-foundation.ps1` | **Passed (76 passed, 0 failed, 0 skipped)** | Zero skips — now runs `backend/.venv` `pytest`, `vitest`, and `tsc -b && vite build` |
-| Backend `pytest` (`backend/.venv`) | **Passed (41 passed, 1 warning)** | Includes Phase 1–4 + 17 new hardening/security tests (3.27s). 1 benign `StarletteDeprecationWarning`. |
-| Frontend `vitest` (`npm.cmd test`) | **Passed (5 files, 11/11 tests)** | Includes new wrapper contract test in `apiClient.test.ts` |
-| Frontend `tsc -b && vite build` | **Passed** | Built cleanly (`dist/assets/index-C0VIR8io.js` 192.97 kB / 59.30 kB gzip) |
+| `scripts/verify-foundation.ps1` | **Passed (85 passed, 0 failed, 0 skipped)** | Structural checks + `backend/.venv` `pytest` + `vitest` + `tsc -b && vite build` |
+| Backend `pytest` (`backend/.venv`) | **Passed (47 passed, 1 warning)** | Includes Phase 1–5 + hardening/security tests (3.95s). 1 benign `StarletteDeprecationWarning`. |
+| Frontend `vitest` (`npm.cmd test`) | **Passed (6 files, 13/13 tests)** | Includes `KnowledgePage.test.tsx`, RAG citation assertions in `WorkspacePage.test.tsx`, and Knowledge wrappers in `apiClient.test.ts` |
+| Frontend `tsc -b && vite build` | **Passed** | Built cleanly (`dist/assets/index-Cvrkpj7x.js` 200.70 kB / 61.06 kB gzip) |
 | Secret & generated-file scan | **Passed** | Zero secret patterns or forbidden artifacts |
 
 ---
@@ -108,10 +120,10 @@
 2. **`llama.cpp` Runtime Execution:** `LlamaCppProvider` discovers local `.gguf` files read-only; live `llama-server` generation arrives in Phase 9.
 3. **Split Python 3.15.3 Host Install:** Benign prefix warning inside `backend/.venv`; `python` on PATH still hits WindowsApps stub (worked around cleanly in `verify-foundation.ps1`).
 4. **Minor Documentation Drift:** `README.md` still summarizes Phase 1 quickstart.
-5. **Phase 5–12 Capabilities (Planned):** Local Roblox Knowledge Engine / FTS5 RAG (Phase 5), deeper 8-mode orchestrators (Phase 6), Game Builder (Phase 7), Explorer/Editor & ZIP export (Phase 8), live `llama.cpp` execution (Phase 9), Studio Bridge (Phase 10), Profiling/E2E (Phase 11), Deployment (Phase 12).
+5. **Phase 6–12 Capabilities (Planned):** Deeper 8-mode orchestrators (Phase 6), Game Builder (Phase 7), Explorer/Editor & ZIP export (Phase 8), live `llama.cpp` execution (Phase 9), Studio Bridge (Phase 10), Profiling/E2E (Phase 11), Deployment (Phase 12).
 
 ---
 
 ## 5. Next Priority
 
-Await user approval to proceed with either manual **Ollama + compact model installation & live smoke test** or **Phase 5: Roblox Knowledge Engine (Local SQLite FTS5 RAG)**.
+Proceed to **Phase 6: Specialized AI Modes** (deeper mode orchestrators, mode-specific RAG domain filtering, and project memory injection), or optionally install a compact local model for a live Ollama smoke test once approved.

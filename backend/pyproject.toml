@@ -1,6 +1,6 @@
 [project]
 name = "iankhim-ultra-backend"
-version = "0.4.0"
+version = "0.5.0"
 description = "IANKHIM ULTRA - Independent Roblox AI Development Platform Backend"
 requires-python = ">=3.11"
 

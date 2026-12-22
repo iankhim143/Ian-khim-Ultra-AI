@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from app.api.v1.conversations import router as conversations_router
 from app.api.v1.health import router as health_router
 from app.api.v1.inference import router as inference_router
+from app.api.v1.knowledge import router as knowledge_router
 from app.api.v1.projects import router as projects_router
 from app.api.v1.settings import router as settings_router
 
@@ -14,3 +15,4 @@ api_v1_router.include_router(projects_router)
 api_v1_router.include_router(conversations_router)
 api_v1_router.include_router(settings_router)
 api_v1_router.include_router(inference_router)
+api_v1_router.include_router(knowledge_router)

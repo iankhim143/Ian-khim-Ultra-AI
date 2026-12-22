@@ -27,8 +27,9 @@ def test_database_initializes_with_wal_and_foreign_keys(tmp_path: Path) -> None:
 
     assert str(journal).lower() == "wal"
     assert fk == 1
-    assert len(migrations) == 1
+    assert len(migrations) == 2
     assert migrations[0]["name"] == "001_initial_schema"
+    assert migrations[1]["name"] == "002_knowledge_fts5"
     assert {
         "projects",
         "project_files",
@@ -36,4 +37,7 @@ def test_database_initializes_with_wal_and_foreign_keys(tmp_path: Path) -> None:
         "conversations",
         "messages",
         "settings",
+        "knowledge_documents",
+        "knowledge_chunks",
+        "knowledge_chunks_fts",
     }.issubset(tables)

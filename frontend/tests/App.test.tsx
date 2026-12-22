@@ -7,14 +7,14 @@ const MOCK_HEALTH: HealthPayload = {
   status: "ok",
   app_name: "IANKHIM ULTRA",
   tagline: "Your Roblox Development Intelligence",
-  version: "0.4.0",
-  phase: "phase-4-inference",
+  version: "0.5.0",
+  phase: "phase-5-knowledge",
   deployment_mode: "local",
 };
 
 const MOCK_SYSTEM: SystemInfoPayload = {
   app_name: "IANKHIM ULTRA",
-  version: "0.4.0",
+  version: "0.5.0",
   environment: "development",
   deployment_mode: "local",
   inference_provider: "ollama",
@@ -45,6 +45,22 @@ function mockOnlineBackend() {
       }
       if (url.endsWith("/api/v1/settings")) {
         return { ok: true, status: 200, json: async () => ({ settings: {} }) };
+      }
+      if (url.endsWith("/api/v1/knowledge/stats")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            total_documents: 11,
+            total_chunks: 24,
+            domains: ["datastore", "luau", "remotes"],
+            fts5_ready: true,
+            last_updated_at: "2026-12-22T12:00:00+00:00",
+          }),
+        };
+      }
+      if (url.includes("/api/v1/knowledge/documents")) {
+        return { ok: true, status: 200, json: async () => [] };
       }
       if (url.endsWith("/api/v1/inference/status")) {
         return {

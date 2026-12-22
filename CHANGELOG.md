@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.0-phase5] - 2026-12-22
+
+### Added
+- Curated 11 offline Roblox & Luau Markdown documents under `knowledge/` covering `services`, `luau` (`--!strict`), `architecture`, `datastore`, `remotes`, `ui`, `physics`, `npcs`, `multiplayer`, `security`, and `performance`.
+- Added SQLite migration `002_knowledge_fts5` creating `knowledge_documents`, `knowledge_chunks`, and `knowledge_chunks_fts` virtual table (`porter unicode61`).
+- Added `backend/app/knowledge/` (`chunker.py`, `query.py`, `service.py`) providing stdlib frontmatter parsing, heading-aware chunking, syntax-safe FTS5 query sanitization, incremental SHA-256 indexing with orphan cleanup, BM25 weighted search, citation IDs (`[KB-n]`), and hardware-budget-safe RAG context assembly.
+- Added Knowledge REST API (`backend/app/api/v1/knowledge.py`, `backend/app/schemas/knowledge.py`): `/stats`, `/documents`, `/documents/{doc_id}`, `/search`, `/reindex`, and idempotent auto-indexing during FastAPI startup.
+- Integrated optional RAG grounding (`use_rag`, `rag_top_k`, `rag_domain`) and `citations` output into `InferenceService`, `/api/v1/inference/generate`, and SSE `meta` events in `/api/v1/inference/stream`.
+- Built live `KnowledgePage.tsx` (stats, domain filter chips, FTS5 search with safe React `<mark>` highlighting, document/chunk viewer, reindex trigger), added RAG toggle & citation chips to `WorkspacePage.tsx`, and extended `apiClient.ts`.
+- Added `backend/tests/test_knowledge.py`, `frontend/tests/KnowledgePage.test.tsx`, plus RAG citation and Knowledge API assertions in `WorkspacePage.test.tsx` and `apiClient.test.ts`.
+
+### Changed
+- Reconciled platform version to `0.5.0` across backend, frontend, and tests; updated `/api/v1/health` phase to `phase-5-knowledge`.
+- Updated `scripts/verify-foundation.ps1` to validate Phase 5 Knowledge Engine files and tests.
+
+### Verified
+- `scripts/verify-foundation.ps1`: **85 passed, 0 failed, 0 skipped**.
+- Backend `pytest`: **47 passed, 1 warning** (3.95s); Frontend `vitest`: **6 files, 13/13 passed**; `tsc -b && vite build`: **passed**.
+
 ## [0.4.1-hardening] - 2026-12-22
 
 ### Added

@@ -206,6 +206,86 @@ export interface HardwareProfilesPayload {
   profiles: HardwareProfilePayload[];
 }
 
+export interface KnowledgeCitationPayload {
+  citation_id: string;
+  doc_id: string;
+  chunk_id: string;
+  title: string;
+  domain: string;
+  heading: string;
+  source_path: string;
+  score: number;
+}
+
+export interface KnowledgeStatsPayload {
+  total_documents: number;
+  total_chunks: number;
+  domains: string[];
+  fts5_ready: boolean;
+  last_updated_at: string | null;
+}
+
+export interface KnowledgeDocumentSummaryPayload {
+  id: string;
+  source_path: string;
+  title: string;
+  domain: string;
+  tags: string[];
+  summary: string;
+  chunk_count: number;
+  updated_at: string;
+}
+
+export interface KnowledgeChunkPayload {
+  id: string;
+  chunk_index: number;
+  heading: string;
+  content: string;
+  token_estimate: number;
+}
+
+export interface KnowledgeDocumentDetailPayload extends KnowledgeDocumentSummaryPayload {
+  chunks: KnowledgeChunkPayload[];
+}
+
+export interface KnowledgeSearchHitPayload {
+  citation_id: string;
+  doc_id: string;
+  chunk_id: string;
+  title: string;
+  domain: string;
+  heading: string;
+  source_path: string;
+  snippet: string;
+  content: string;
+  score: number;
+  matched_terms: string[];
+}
+
+export interface KnowledgeSearchPayload {
+  query: string;
+  fts_query: string;
+  domain: string | null;
+  latency_ms: number;
+  hits: KnowledgeSearchHitPayload[];
+}
+
+export interface KnowledgeSearchInput {
+  query: string;
+  domain?: string | null;
+  limit?: number;
+}
+
+export interface KnowledgeReindexPayload {
+  indexed: number;
+  updated: number;
+  skipped: number;
+  removed: number;
+  total_documents: number;
+  total_chunks: number;
+  duration_ms: number;
+}
+
 export interface GenerateInput {
   prompt?: string;
   messages?: Array<{ role: "user" | "assistant" | "system"; content: string }>;
@@ -214,6 +294,9 @@ export interface GenerateInput {
   conversation_id?: string | null;
   temperature?: number;
   max_tokens?: number;
+  use_rag?: boolean;
+  rag_top_k?: number;
+  rag_domain?: string | null;
 }
 
 export interface GeneratePayload {
@@ -226,11 +309,18 @@ export interface GeneratePayload {
   completion_tokens: number | null;
   duration_ms: number | null;
   verified: boolean;
+  citations: KnowledgeCitationPayload[];
   disclaimer: string;
 }
 
 export interface StreamCallbacks {
-  onMeta?: (meta: { model: string; mode: string; context_length: number; max_tokens: number }) => void;
+  onMeta?: (meta: {
+    model: string;
+    mode: string;
+    context_length: number;
+    max_tokens: number;
+    citations?: KnowledgeCitationPayload[];
+  }) => void;
   onToken: (delta: string) => void;
   onDone?: (meta: { model: string; provider: string; completion_tokens: number | null; done_reason: string | null }) => void;
   onError: (err: { code: string; message: string }) => void;
@@ -364,6 +454,30 @@ export const apiClient = {
     }),
   deleteSetting: (key: string) =>
     requestJson<void>(`/api/v1/settings/${encodeURIComponent(key)}`, { method: "DELETE" }),
+  getKnowledgeStats: (signal?: AbortSignal) =>
+    requestJson<KnowledgeStatsPayload>("/api/v1/knowledge/stats", { signal }),
+  listKnowledgeDocuments: (domain?: string, signal?: AbortSignal) => {
+    const query = domain ? `?domain=${encodeURIComponent(domain)}` : "";
+    return requestJson<KnowledgeDocumentSummaryPayload[]>(`/api/v1/knowledge/documents${query}`, {
+      signal,
+    });
+  },
+  getKnowledgeDocument: (docId: string, signal?: AbortSignal) =>
+    requestJson<KnowledgeDocumentDetailPayload>(
+      `/api/v1/knowledge/documents/${encodeURIComponent(docId)}`,
+      { signal }
+    ),
+  searchKnowledge: (payload: KnowledgeSearchInput, signal?: AbortSignal) =>
+    requestJson<KnowledgeSearchPayload>("/api/v1/knowledge/search", {
+      method: "POST",
+      body: JSON.stringify(payload),
+      signal,
+    }),
+  reindexKnowledge: (force = false) =>
+    requestJson<KnowledgeReindexPayload>("/api/v1/knowledge/reindex", {
+      method: "POST",
+      body: JSON.stringify({ force }),
+    }),
   getInferenceStatus: (signal?: AbortSignal) =>
     requestJson<InferenceStatusPayload>("/api/v1/inference/status", { signal }),
   listHardwareProfiles: (signal?: AbortSignal) =>
@@ -447,11 +561,15 @@ export const apiClient = {
         }
 
         if (eventName === "meta") {
+          const rawCitations = Array.isArray(parsed.citations)
+            ? (parsed.citations as KnowledgeCitationPayload[])
+            : [];
           callbacks.onMeta?.({
             model: String(parsed.model ?? ""),
             mode: String(parsed.mode ?? ""),
             context_length: Number(parsed.context_length ?? 0),
             max_tokens: Number(parsed.max_tokens ?? 0),
+            citations: rawCitations,
           });
         } else if (eventName === "token") {
           if (typeof parsed.delta === "string" && parsed.delta) {

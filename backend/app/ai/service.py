@@ -24,6 +24,7 @@ from app.ai.types import (
 from app.core.config import Settings
 from app.core.exceptions import ValidationDomainError
 from app.db.connection import DatabaseManager
+from app.knowledge.service import KnowledgeCitation, KnowledgeService
 from app.schemas.conversations import MessageCreate
 from app.services.conversation_service import ConversationService
 from app.services.settings_service import SettingsService
@@ -199,6 +200,13 @@ class InferenceService:
     def list_modes():
         return list(AI_MODE_REGISTRY.values())
 
+    def _rag_char_budget(self, cfg: EffectiveInferenceConfig) -> int:
+        if cfg.hardware_profile.id == "low_ram_cpu" or cfg.context_length <= 2048:
+            return 1200
+        if cfg.hardware_profile.id == "legacy_cpu" or cfg.context_length <= 4096:
+            return 2000
+        return 3000
+
     def _build_messages_and_options(
         self,
         cfg: EffectiveInferenceConfig,
@@ -210,29 +218,56 @@ class InferenceService:
         model: str | None,
         temperature: float | None,
         max_tokens: int | None,
-    ) -> tuple[list[ChatMessage], InferenceOptions, str]:
+        use_rag: bool = True,
+        rag_top_k: int = 3,
+        rag_domain: str | None = None,
+    ) -> tuple[list[ChatMessage], InferenceOptions, str, list[KnowledgeCitation]]:
         mode = get_ai_mode(mode_id)
         chosen_model = (model or "").strip() or cfg.default_model
         if not chosen_model:
             raise ValidationDomainError("No model name is configured.")
 
-        assembled: list[ChatMessage] = [ChatMessage(role="system", content=mode.system_prompt)]
-
+        history_messages: list[ChatMessage] = []
         if conversation_id:
             conv_svc = ConversationService(self.db)
             detail = conv_svc.get_conversation(conversation_id)
             for msg in detail.messages:
                 if msg.role in ("user", "assistant"):
-                    assembled.append(ChatMessage(role=msg.role, content=msg.content))
+                    history_messages.append(ChatMessage(role=msg.role, content=msg.content))
 
+        input_messages: list[ChatMessage] = []
         if messages:
             for msg in messages:
                 if msg.role != "system":
-                    assembled.append(msg)
+                    input_messages.append(msg)
         elif prompt and prompt.strip():
-            assembled.append(ChatMessage(role="user", content=prompt.strip()))
+            input_messages.append(ChatMessage(role="user", content=prompt.strip()))
         else:
             raise ValidationDomainError("Provide a non-empty prompt or messages list.")
+
+        system_prompt = mode.system_prompt
+        citations: list[KnowledgeCitation] = []
+        if use_rag and self.db.is_ready:
+            latest_user = next(
+                (m.content for m in reversed(input_messages) if m.role == "user" and m.content.strip()),
+                "",
+            )
+            if latest_user:
+                rag = KnowledgeService(self.db, self.settings.knowledge_dir).build_rag_context(
+                    latest_user,
+                    domain=rag_domain,
+                    limit=rag_top_k,
+                    max_chars=self._rag_char_budget(cfg),
+                )
+                if rag.prompt_block:
+                    system_prompt = f"{system_prompt}\n\n{rag.prompt_block}"
+                    citations = rag.citations
+
+        assembled: list[ChatMessage] = [
+            ChatMessage(role="system", content=system_prompt),
+            *history_messages,
+            *input_messages,
+        ]
 
         # Ensure safe upper caps defined by active hardware profile.
         effective_max_tokens = min(
@@ -253,7 +288,7 @@ class InferenceService:
             timeout_seconds=cfg.timeout_seconds,
             keep_alive=cfg.keep_alive,
         )
-        return assembled, options, mode.id
+        return assembled, options, mode.id, citations
 
     async def generate(
         self,
@@ -265,9 +300,12 @@ class InferenceService:
         model: str | None,
         temperature: float | None,
         max_tokens: int | None,
-    ) -> InferenceResponse:
+        use_rag: bool = True,
+        rag_top_k: int = 3,
+        rag_domain: str | None = None,
+    ) -> tuple[InferenceResponse, list[KnowledgeCitation]]:
         cfg = self.resolve_config()
-        assembled, options, _ = self._build_messages_and_options(
+        assembled, options, _, citations = self._build_messages_and_options(
             cfg,
             mode_id=mode_id,
             prompt=prompt,
@@ -276,6 +314,9 @@ class InferenceService:
             model=model,
             temperature=temperature,
             max_tokens=max_tokens,
+            use_rag=use_rag,
+            rag_top_k=rag_top_k,
+            rag_domain=rag_domain,
         )
 
         provider = self._get_provider(cfg)
@@ -300,7 +341,7 @@ class InferenceService:
                     ),
                 )
 
-        return result
+        return result, citations
 
     async def stream(
         self,
@@ -312,9 +353,12 @@ class InferenceService:
         model: str | None,
         temperature: float | None,
         max_tokens: int | None,
-    ) -> tuple[InferenceOptions, str, AsyncIterator[StreamChunk]]:
+        use_rag: bool = True,
+        rag_top_k: int = 3,
+        rag_domain: str | None = None,
+    ) -> tuple[InferenceOptions, str, list[KnowledgeCitation], AsyncIterator[StreamChunk]]:
         cfg = self.resolve_config()
-        assembled, options, active_mode_id = self._build_messages_and_options(
+        assembled, options, active_mode_id, citations = self._build_messages_and_options(
             cfg,
             mode_id=mode_id,
             prompt=prompt,
@@ -323,6 +367,9 @@ class InferenceService:
             model=model,
             temperature=temperature,
             max_tokens=max_tokens,
+            use_rag=use_rag,
+            rag_top_k=rag_top_k,
+            rag_domain=rag_domain,
         )
         provider = self._get_provider(cfg)
 
@@ -356,4 +403,4 @@ class InferenceService:
                         ),
                     )
 
-        return options, active_mode_id, _iter_and_persist()
+        return options, active_mode_id, citations, _iter_and_persist()

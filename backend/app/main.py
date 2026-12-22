@@ -12,6 +12,7 @@ from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.security import ServerAccessTokenMiddleware
 from app.db.connection import DatabaseManager
+from app.knowledge.service import KnowledgeService
 
 
 def create_app(custom_settings: Settings | None = None) -> FastAPI:
@@ -26,6 +27,17 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         db = DatabaseManager(settings.database_path)
         db.initialize()
         app_instance.state.db = db
+        kb_result = KnowledgeService(db=db, knowledge_dir=settings.knowledge_dir).index_directory()
+        logger.info(
+            "Knowledge index ready: docs=%d chunks=%d (indexed=%d, updated=%d, skipped=%d, removed=%d, %.1fms)",
+            kb_result.total_documents,
+            kb_result.total_chunks,
+            kb_result.indexed,
+            kb_result.updated,
+            kb_result.skipped,
+            kb_result.removed,
+            kb_result.duration_ms,
+        )
         if settings.deployment_mode == "server" and not settings.has_server_token:
             logger.warning(
                 "SERVER_ACCESS_TOKEN is empty while DEPLOYMENT_MODE=server; "

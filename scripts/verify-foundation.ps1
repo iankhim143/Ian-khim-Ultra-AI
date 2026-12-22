@@ -33,7 +33,7 @@ function Assert-Check {
     }
 }
 
-Write-Host "=== IANKHIM ULTRA - Foundation & Phase 4 Verification ===" -ForegroundColor Cyan
+Write-Host "=== IANKHIM ULTRA - Foundation & Phase 5 Verification ===" -ForegroundColor Cyan
 Write-Host "Workspace: $Root"
 
 $requiredFiles = @(
@@ -59,10 +59,16 @@ $requiredFiles = @(
     "backend/app/api/v1/projects.py",
     "backend/app/api/v1/conversations.py",
     "backend/app/api/v1/settings.py",
+    "backend/app/api/v1/knowledge.py",
+    "backend/app/knowledge/__init__.py",
+    "backend/app/knowledge/chunker.py",
+    "backend/app/knowledge/query.py",
+    "backend/app/knowledge/service.py",
     "backend/app/schemas/health.py",
     "backend/app/schemas/projects.py",
     "backend/app/schemas/conversations.py",
     "backend/app/schemas/settings.py",
+    "backend/app/schemas/knowledge.py",
     "backend/app/services/common.py",
     "backend/app/services/project_service.py",
     "backend/app/services/conversation_service.py",
@@ -73,6 +79,7 @@ $requiredFiles = @(
     "backend/tests/test_database.py",
     "backend/tests/test_projects_api.py",
     "backend/tests/test_conversations_settings_api.py",
+    "backend/tests/test_knowledge.py",
     "frontend/.env.example",
     "frontend/package.json",
     "frontend/tsconfig.json",
@@ -94,6 +101,7 @@ $requiredFiles = @(
     "frontend/src/pages/DashboardPage.tsx",
     "frontend/src/pages/ModulePages.tsx",
     "frontend/src/pages/ProjectsPage.tsx",
+    "frontend/src/pages/KnowledgePage.tsx",
     "frontend/src/pages/SettingsPage.tsx",
     "frontend/src/styles/tokens.css",
     "frontend/src/styles/layout.css",
@@ -101,7 +109,8 @@ $requiredFiles = @(
     "frontend/tests/env.test.ts",
     "frontend/tests/apiClient.test.ts",
     "frontend/tests/App.test.tsx",
-    "frontend/tests/ProjectsPage.test.tsx"
+    "frontend/tests/ProjectsPage.test.tsx",
+    "frontend/tests/KnowledgePage.test.tsx"
 )
 
 foreach ($rel in $requiredFiles) {

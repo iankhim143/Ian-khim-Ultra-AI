@@ -1,7 +1,7 @@
 # ARCHITECTURE — IANKHIM ULTRA
 
 > **Tagline:** *Your Roblox Development Intelligence*  
-> **Version:** 0.4.0-phase4 (Phases 1–4 implemented; mocked inference tests passing)  
+> **Version:** 0.5.0-phase5 (Phases 1–5 implemented and verified; live inference awaits local model install)  
 > **Last Updated:** 2026-12-22
 
 ---
@@ -117,12 +117,17 @@ Ian-khim-Ultra-AI-main/
 │   │   ├── api/v1/
 │   │   │   ├── router.py           # API v1 router registry
 │   │   │   ├── health.py           # /health & /system/info
-│   │   │   ├── inference.py        # /status, /models, /profiles, /modes, /generate, /stream
+│   │   │   ├── inference.py        # /status, /models, /profiles, /modes, /generate, /stream (RAG)
+│   │   │   ├── knowledge.py        # /stats, /documents, /search, /reindex (SQLite FTS5)
 │   │   │   ├── projects.py         # Projects, files, memories CRUD
 │   │   │   ├── conversations.py    # Conversations & messages CRUD
 │   │   │   └── settings.py         # Non-secret SQLite settings CRUD
+│   │   ├── knowledge/              # Phase 5: local SQLite FTS5 RAG engine
+│   │   │   ├── chunker.py          # Stdlib frontmatter parser & heading-aware chunker
+│   │   │   ├── query.py            # Syntax-safe FTS5 query sanitizer
+│   │   │   └── service.py          # Incremental SHA-256 indexer, BM25 search, citations
 │   │   ├── core/
-│   │   │   ├── config.py           # Typed pydantic-settings config (v0.4.0)
+│   │   │   ├── config.py           # Typed pydantic-settings config (v0.5.0)
 │   │   │   ├── exceptions.py       # Structured API error handling
 │   │   │   ├── logging.py          # Console + rotating file logs
 │   │   │   ├── security.py         # Constant-time SERVER_ACCESS_TOKEN middleware
@@ -130,10 +135,10 @@ Ian-khim-Ultra-AI-main/
 │   │   ├── db/
 │   │   │   ├── connection.py       # DatabaseManager (SQLite WAL + FK)
 │   │   │   ├── dependencies.py     # FastAPI get_db dependency
-│   │   │   └── migrations.py       # Versioned schema migration 001
-│   │   ├── schemas/                # health, projects, conversations, settings
+│   │   │   └── migrations.py       # Versioned migrations 001 (core) & 002 (FTS5 KB)
+│   │   ├── schemas/                # health, inference, knowledge, projects, conversations, settings
 │   │   └── services/               # common, project, conversation, settings
-│   └── tests/                      # conftest + 5 unit/API/DB test modules
+│   └── tests/                      # conftest + 7 unit/API/DB/RAG test modules
 ├── frontend/
 │   ├── .env.example
 │   ├── index.html
@@ -153,11 +158,11 @@ Ian-khim-Ultra-AI-main/
 │   │   ├── services/apiClient.ts
 │   │   ├── types/navigation.ts
 │   │   ├── components/             # Icons, ModuleNotice, Sidebar, StatusBar, TopBar
-│   │   ├── pages/                  # DashboardPage, ModulePages, WorkspacePage, ProjectsPage, SettingsPage
+│   │   ├── pages/                  # DashboardPage, KnowledgePage, ModulePages, WorkspacePage, ProjectsPage, SettingsPage
 │   │   └── styles/                 # tokens.css, layout.css
-│   └── tests/                      # setup, env, apiClient, App, ProjectsPage, WorkspacePage
-├── knowledge/
-│   └── README.md                   # Placeholder (corpus planned for Phase 5)
+│   └── tests/                      # setup, env, apiClient, App, KnowledgePage, ProjectsPage, WorkspacePage
+├── knowledge/                      # 11 curated Roblox/Luau Markdown docs (Phase 5 corpus)
+│   └── README.md
 └── scripts/
     └── verify-foundation.ps1       # Automated structural verification checks
 ```

@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useInferenceStatus } from "../hooks/useInferenceStatus";
-import { apiClient } from "../services/apiClient";
+import { apiClient, type KnowledgeCitationPayload } from "../services/apiClient";
 import { AI_MODES } from "../types/navigation";
 
 interface TranscriptMessage {
@@ -10,6 +10,7 @@ interface TranscriptMessage {
   mode?: string;
   model?: string;
   streaming?: boolean;
+  citations?: KnowledgeCitationPayload[];
 }
 
 export function WorkspacePage() {
@@ -18,6 +19,7 @@ export function WorkspacePage() {
 
   const [selectedModeId, setSelectedModeId] = useState(AI_MODES[0].id);
   const [selectedModel, setSelectedModel] = useState("");
+  const [useRag, setUseRag] = useState(true);
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<TranscriptMessage[]>([]);
   const [generating, setGenerating] = useState(false);
@@ -87,12 +89,19 @@ export function WorkspacePage() {
           messages: historyPayload,
           mode: activeMode.id,
           model: selectedModel.trim(),
+          use_rag: useRag,
         },
         {
           onMeta: (meta) => {
             setMessages((prev) =>
               prev.map((m) =>
-                m.id === assistantMsgId ? { ...m, model: meta.model || m.model } : m
+                m.id === assistantMsgId
+                  ? {
+                      ...m,
+                      model: meta.model || m.model,
+                      citations: meta.citations ?? m.citations,
+                    }
+                  : m
               )
             );
           },
@@ -283,6 +292,16 @@ export function WorkspacePage() {
               }
             />
 
+            <label className="rag-toggle">
+              <input
+                type="checkbox"
+                checked={useRag}
+                onChange={(e) => setUseRag(e.target.checked)}
+                disabled={generating}
+              />
+              <span>Ground with Local Roblox Docs (SQLite FTS5 RAG)</span>
+            </label>
+
             {runtimeError && (
               <p className="error-note" role="alert">
                 {runtimeError}
@@ -301,7 +320,7 @@ export function WorkspacePage() {
             </div>
             <p className="muted-copy">
               Note: Generated Luau code is marked unverified until tested inside Roblox Studio.
-              Local RAG documentation grounding arrives in Phase 5.
+              Local RAG citations come from the offline SQLite FTS5 Knowledge Base.
             </p>
           </form>
         </article>
@@ -328,6 +347,20 @@ export function WorkspacePage() {
                 <pre className="transcript-body">
                   {msg.content || (msg.streaming ? "Thinking..." : "(empty response)")}
                 </pre>
+                {msg.role === "assistant" && msg.citations && msg.citations.length > 0 && (
+                  <div className="citation-row" aria-label="Knowledge citations">
+                    <span className="field-label">Sources:</span>
+                    {msg.citations.map((c) => (
+                      <span
+                        key={c.chunk_id}
+                        className="phase-pill"
+                        title={`${c.title} — ${c.heading} (${c.source_path})`}
+                      >
+                        {c.citation_id} · {c.domain}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </li>
             ))}
           </ul>
