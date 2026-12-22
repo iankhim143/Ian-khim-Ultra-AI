@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.1-hardening] - 2026-12-22
+
+### Added
+- Added `backend/app/core/security.py` (`ServerAccessTokenMiddleware`) enforcing `SERVER_ACCESS_TOKEN` in `server` mode via constant-time `hmac.compare_digest` (`Authorization: Bearer` or `X-Access-Token`). Logs a warning when `server` mode runs without a configured token.
+- Added strict setting value validation (`validate_setting_value`) in `backend/app/core/validators.py` and wired into `SettingsService.upsert_many()`.
+- Added read-only local `.gguf` discovery (`scan_local_gguf_models`) in `backend/app/ai/providers/llamacpp.py` wired through `registry.py` and `service.py` (never loads or downloads models).
+- Completed missing typed wrappers in `frontend/src/services/apiClient.ts` (`updateProject`, `listProjectFiles`, `upsertProjectFile`, `deleteProjectFile`, `updateProjectMemory`, `listConversations`, `createConversation`, `getConversation`, `updateConversation`, `deleteConversation`, `addMessage`, `deleteSetting`).
+- Added `backend/tests/test_security_and_hardening.py` (17 cases) and expanded `frontend/tests/apiClient.test.ts` for all new wrappers.
+
+### Changed / Fixed
+- Replaced `conn.executescript()` in `DatabaseManager.initialize()` with `split_sql_statements()` inside explicit `BEGIN IMMEDIATE` transactions; set persistent `PRAGMA journal_mode = WAL;` once during initialization instead of per connection.
+- Synced `/api/v1/system/info` with persisted SQLite preferences via `InferenceService.resolve_config()`.
+- Updated `SettingsPage.tsx` to surface online load errors, use `AbortController`, and refresh runtime telemetry after saving; added `AbortController` to `ProjectsPage.tsx` `loadProjects`.
+- Reconciled version strings to `0.4.0` across `config.py`, `pyproject.toml`, `.env.example`, `package.json`, `package-lock.json`, `StatusBar.tsx`, and `App.test.tsx`; cleaned up stale Phase 1/2/3 labels in `TopBar.tsx`, `DashboardPage.tsx`, and `ModulePages.tsx`.
+- Updated `scripts/verify-foundation.ps1` to auto-detect `backend/.venv/Scripts/python.exe` so pytest executes directly.
+
+### Verified
+- `scripts/verify-foundation.ps1`: **76 passed, 0 failed, 0 skipped**.
+- Backend `pytest`: **41 passed, 1 warning** (3.27s); Frontend `vitest`: **5 files, 11/11 passed**; `tsc -b && vite build`: **passed**.
+
 ## [0.4.0-phase4] - 2026-12-22
 
 ### Added

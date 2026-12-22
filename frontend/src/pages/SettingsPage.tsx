@@ -17,9 +17,9 @@ export function SettingsPage({ backend }: { backend: BackendStatusState }) {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const loadPersistedSettings = useCallback(async () => {
+  const loadPersistedSettings = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await apiClient.getSettings();
+      const res = await apiClient.getSettings(signal);
       if (res.settings.default_model) setDefaultModel(res.settings.default_model);
       if (res.settings.inference_provider) setInferenceProvider(res.settings.inference_provider);
       if (res.settings.hardware_profile) setHardwareProfile(res.settings.hardware_profile);
@@ -29,13 +29,22 @@ export function SettingsPage({ backend }: { backend: BackendStatusState }) {
         setContextLength(res.settings.inference_context_length);
       }
       if (res.settings.inference_max_tokens) setMaxTokens(res.settings.inference_max_tokens);
-    } catch {
-      // Backend may be offline in isolated preview; keep defaults cleanly.
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (connection === "online") {
+        setError(
+          err instanceof Error
+            ? `Failed to load saved settings: ${err.message}`
+            : "Failed to load saved settings."
+        );
+      }
     }
-  }, []);
+  }, [connection]);
 
   useEffect(() => {
-    void loadPersistedSettings();
+    const controller = new AbortController();
+    void loadPersistedSettings(controller.signal);
+    return () => controller.abort();
   }, [loadPersistedSettings]);
 
   const handleSave = async (e: FormEvent) => {
@@ -53,7 +62,8 @@ export function SettingsPage({ backend }: { backend: BackendStatusState }) {
         inference_context_length: contextLength.trim(),
         inference_max_tokens: maxTokens.trim(),
       });
-      setStatusMessage("Preferences saved to SQLite and applied to local inference.");
+      setStatusMessage("Preferences saved to SQLite and applied to runtime config.");
+      refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save settings.");
     } finally {

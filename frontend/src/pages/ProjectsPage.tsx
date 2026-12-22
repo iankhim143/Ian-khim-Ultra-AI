@@ -24,16 +24,17 @@ export function ProjectsPage() {
   const [memContent, setMemContent] = useState("");
   const [savingMemory, setSavingMemory] = useState(false);
 
-  const loadProjects = useCallback(async () => {
+  const loadProjects = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
-      const items = await apiClient.listProjects();
+      const items = await apiClient.listProjects(signal);
       setProjects(items);
       setSelectedId((prev) =>
         prev && items.some((p) => p.id === prev) ? prev : items[0]?.id ?? null
       );
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setError(err instanceof Error ? err.message : "Failed to load projects.");
     } finally {
       setLoading(false);
@@ -41,7 +42,9 @@ export function ProjectsPage() {
   }, []);
 
   useEffect(() => {
-    void loadProjects();
+    const controller = new AbortController();
+    void loadProjects(controller.signal);
+    return () => controller.abort();
   }, [loadProjects]);
 
   useEffect(() => {

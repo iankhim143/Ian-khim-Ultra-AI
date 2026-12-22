@@ -7,14 +7,14 @@ const MOCK_HEALTH: HealthPayload = {
   status: "ok",
   app_name: "IANKHIM ULTRA",
   tagline: "Your Roblox Development Intelligence",
-  version: "0.1.0",
+  version: "0.4.0",
   phase: "phase-4-inference",
   deployment_mode: "local",
 };
 
 const MOCK_SYSTEM: SystemInfoPayload = {
   app_name: "IANKHIM ULTRA",
-  version: "0.1.0",
+  version: "0.4.0",
   environment: "development",
   deployment_mode: "local",
   inference_provider: "ollama",

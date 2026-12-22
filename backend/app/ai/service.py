@@ -83,14 +83,17 @@ class InferenceService:
         self.db = db
         self._provider_factory = provider_factory or self._default_factory
 
-    @staticmethod
     def _default_factory(
-        provider_name: str, ollama_base_url: str, llamacpp_base_url: str
+        self,
+        provider_name: str,
+        ollama_base_url: str,
+        llamacpp_base_url: str,
     ) -> InferenceProvider:
         return create_inference_provider(
             provider_name,
             ollama_base_url=ollama_base_url,
             llamacpp_base_url=llamacpp_base_url,
+            models_dir=self.settings.models_dir,
         )
 
     def resolve_config(self) -> EffectiveInferenceConfig:

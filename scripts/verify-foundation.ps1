@@ -33,7 +33,7 @@ function Assert-Check {
     }
 }
 
-Write-Host "=== IANKHIM ULTRA - Phase 1 Foundation Verification ===" -ForegroundColor Cyan
+Write-Host "=== IANKHIM ULTRA - Foundation & Phase 4 Verification ===" -ForegroundColor Cyan
 Write-Host "Workspace: $Root"
 
 $requiredFiles = @(
@@ -152,9 +152,19 @@ Assert-Check "Navigation module list defines all 8 required IANKHIM ULTRA module
     $allFound
 }
 
-# Optional runtime checks (only when Python / Node.js are installed)
+# Optional runtime checks (prefer backend/.venv when present)
+$venvPython = Join-Path $Root "backend/.venv/Scripts/python.exe"
 $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
-if ($pythonCmd -and ($pythonCmd.Source -notmatch "WindowsApps")) {
+if (Test-Path $venvPython) {
+    Write-Host "Backend venv detected at $venvPython; checking pytest..." -ForegroundColor Cyan
+    Push-Location (Join-Path $Root "backend")
+    try {
+        & $venvPython -m pytest
+        Assert-Check "Backend pytest suite passed" { $LASTEXITCODE -eq 0 }
+    } finally {
+        Pop-Location
+    }
+} elseif ($pythonCmd -and ($pythonCmd.Source -notmatch "WindowsApps")) {
     Write-Host "Python detected at $($pythonCmd.Source); checking pytest..." -ForegroundColor Cyan
     Push-Location (Join-Path $Root "backend")
     try {

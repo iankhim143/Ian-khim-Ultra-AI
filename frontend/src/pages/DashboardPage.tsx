@@ -15,7 +15,7 @@ export function DashboardPage({ backend, onNavigate }: DashboardPageProps) {
     <div className="page-stack">
       <section className="hero-banner">
         <div>
-          <div className="hero-eyebrow">Phase 2 · Developer Workspace Shell</div>
+          <div className="hero-eyebrow">Phase 4 · Local AI &amp; Developer Workspace</div>
           <h2 className="hero-title">
             {health?.app_name ?? "IANKHIM ULTRA"} — {health?.tagline ?? "Your Roblox Development Intelligence"}
           </h2>

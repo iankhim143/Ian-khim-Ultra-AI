@@ -1,7 +1,7 @@
 """SQLite CRUD operations for persistent non-secret platform settings."""
 
 from app.core.exceptions import NotFoundError
-from app.core.validators import validate_setting_key
+from app.core.validators import validate_setting_key, validate_setting_value
 from app.db.connection import DatabaseManager
 from app.services.common import utc_now_iso
 
@@ -18,7 +18,10 @@ class SettingsService:
             return {row["key"]: row["value"] for row in rows}
 
     def upsert_many(self, updates: dict[str, str]) -> dict[str, str]:
-        validated = {validate_setting_key(k): str(v) for k, v in updates.items()}
+        validated: dict[str, str] = {}
+        for k, v in updates.items():
+            safe_key = validate_setting_key(k)
+            validated[safe_key] = validate_setting_value(safe_key, v)
         now = utc_now_iso()
         with self.db.session() as conn:
             for key, value in validated.items():

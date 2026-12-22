@@ -1,8 +1,8 @@
 # PROJECT PROGRESS — IANKHIM ULTRA
 
 **Last Updated:** 2026-12-22  
-**Current Phase:** Phase 4 — Local AI Inference (Implemented & Mock-Verified)  
-**Overall Status:** Phases 1–4 implemented and verified with automated tests (**24/24 backend `pytest`**, **10/10 frontend `vitest`**, **`tsc -b && vite build` passed**). Live Ollama inference requires user installation of Ollama and manual model download (no auto-downloads).
+**Current Phase:** Phase 4 — Local AI Inference (Hardened & Fully Verified)  
+**Overall Status:** Pre-Phase 4 hardening & Phase 4 architecture complete and verified (**`verify-foundation.ps1`: 76 passed, 0 failed, 0 skipped**; **41/41 backend `pytest`**, **11/11 frontend `vitest`**, **`tsc -b && vite build` passed**). Live Ollama/llama.cpp inference awaits user approval and manual model installation.
 
 ---
 
@@ -79,29 +79,39 @@
   - `backend/tests/test_inference.py` (7 test suites covering profiles, 8 modes, Ollama mock transport, errors, NDJSON streaming, llama.cpp stub, SQLite overrides, conversation persistence, SSE endpoint).
   - `frontend/tests/WorkspacePage.test.tsx` (offline error state + mocked SSE streaming transcript).
 
+### Pre-Phase 4 Hardening & GGUF Readiness (Completed — 2026-12-22)
+- [x] **Server Auth Enforcement (`backend/app/core/security.py`, `main.py`):** Added `ServerAccessTokenMiddleware` enforcing `SERVER_ACCESS_TOKEN` via constant-time `hmac.compare_digest` (`Authorization: Bearer` or `X-Access-Token`) on `/api/v1/*` routes when `DEPLOYMENT_MODE=server`. Leaves `/api/v1/health`, docs, and `OPTIONS` preflight public; logs a warning if `server` mode runs without a token.
+- [x] **Settings Validation & Sync (`validators.py`, `settings_service.py`, `health.py`, `SettingsPage.tsx`):** Added strict value validation (`inference_provider`, `hardware_profile`, integer bounds, URL scheme checks, control-character rejection), synced `/api/v1/system/info` with persisted SQLite preferences, surfaced online load errors in `SettingsPage.tsx`, added `AbortController` cleanup to `SettingsPage.tsx` & `ProjectsPage.tsx`, and refreshed runtime telemetry after saving.
+- [x] **Complete Frontend API Client (`apiClient.ts`):** Added typed wrappers for `updateProject`, `listProjectFiles`, `upsertProjectFile`, `deleteProjectFile`, `updateProjectMemory`, `listConversations`, `createConversation`, `getConversation`, `updateConversation`, `deleteConversation`, `addMessage`, and `deleteSetting`.
+- [x] **Atomic SQLite Migrations & One-Time WAL (`connection.py`):** Replaced implicit-commit `executescript()` with `split_sql_statements()` inside `BEGIN IMMEDIATE` / `COMMIT` / `ROLLBACK` transactions; moved `PRAGMA journal_mode = WAL;` to one-time initialization.
+- [x] **Version Reconciliation (`0.4.0`):** Aligned `config.py`, `pyproject.toml`, `.env.example`, `package.json`, `package-lock.json`, `StatusBar.tsx`, `TopBar.tsx`, `DashboardPage.tsx`, `ModulePages.tsx`, and `App.test.tsx`. Updated `verify-foundation.ps1` to auto-detect `backend/.venv/Scripts/python.exe`.
+- [x] **Read-Only Local GGUF Discovery (`llamacpp.py`, `registry.py`, `service.py`):** Added `scan_local_gguf_models()` so `LlamaCppProvider` honestly reports `.gguf` files in `data/models/` without loading or downloading anything.
+- [x] **Tests Added (`test_security_and_hardening.py`, `apiClient.test.ts`):** 17 new backend test cases + 1 comprehensive frontend API client test covering every fix.
+
 ---
 
 ## 3. Verification & Test Status (2026-12-22)
 
 | Check | Status | Notes |
 |---|---|---|
-| Backend `pytest` (`backend/.venv`) | **Passed (24 passed, 1 warning)** | Includes all Phase 1–3 tests + 7 new mocked Phase 4 suites (1.94s). 1 benign `StarletteDeprecationWarning` (`httpx` vs `httpx2`). |
-| Frontend `vitest` (`npm.cmd test`) | **Passed (5 files, 10/10 tests)** | Includes `WorkspacePage.test.tsx` offline & SSE streaming tests. |
-| Frontend `tsc -b && vite build` (`npm.cmd run build`) | **Passed** | Built cleanly (`dist/assets/index-DB1syIEX.js` 191.50 kB / 59.04 kB gzip). |
-| `scripts/verify-foundation.ps1` | **Passed (75 passed, 0 failed, 1 skipped)** | Skips pytest only because `python` on PATH still hits WindowsApps alias instead of `backend/.venv/Scripts/python.exe`. |
+| `scripts/verify-foundation.ps1` | **Passed (76 passed, 0 failed, 0 skipped)** | Zero skips — now runs `backend/.venv` `pytest`, `vitest`, and `tsc -b && vite build` |
+| Backend `pytest` (`backend/.venv`) | **Passed (41 passed, 1 warning)** | Includes Phase 1–4 + 17 new hardening/security tests (3.27s). 1 benign `StarletteDeprecationWarning`. |
+| Frontend `vitest` (`npm.cmd test`) | **Passed (5 files, 11/11 tests)** | Includes new wrapper contract test in `apiClient.test.ts` |
+| Frontend `tsc -b && vite build` | **Passed** | Built cleanly (`dist/assets/index-C0VIR8io.js` 192.97 kB / 59.30 kB gzip) |
+| Secret & generated-file scan | **Passed** | Zero secret patterns or forbidden artifacts |
 
 ---
 
 ## 4. Known Issues & Remaining Items (2026-12-22)
 
-1. **Ollama / Model Not Installed on Host:** Live end-to-end token generation requires installing Ollama manually and pulling a compact model (e.g. `qwen2.5-coder:1.5b` for 6–8 GB usable RAM, or `qwen2.5-coder:3b` for 12 GB RAM).
-2. **`llama.cpp` Adapter Stub Only:** `LlamaCppProvider` is registered for pluggability but intentionally returns `provider_not_implemented` until Phase 9.
-3. **Split Python 3.15.3 Host Install & PATH Order:** `C:\Python315\` holds `python.exe`/DLLs while `C:\Users\user\AppData\Local\Programs\Python\Python315\` holds `Lib/`/`Scripts/pip.exe`. Using `backend/.venv/Scripts/python.exe` works with a benign prefix warning.
-4. **Pre-existing Non-Blocking Gaps:** `SERVER_ACCESS_TOKEN` not yet enforced in `server` mode; `apiClient.ts` lacks wrappers for `project_files`, `conversations`/`messages`, `updateProject`, `updateProjectMemory`, `deleteSetting`; `SettingsPage` ignores offline load errors; `DatabaseManager.initialize()` uses `executescript()` and re-runs `PRAGMA journal_mode = WAL`; version string drift (`0.1.0` / `0.2.0` / `0.4.0-phase4`); `README.md` still references Phase 1.
-5. **Phase 5–12 Capabilities (Planned):** Local Roblox Knowledge Engine / FTS5 RAG (Phase 5), deeper 8-mode orchestrators (Phase 6), Game Builder (Phase 7), Explorer/Editor & ZIP export (Phase 8), llama.cpp & GGUF scanner (Phase 9), Studio Bridge (Phase 10), Profiling/E2E (Phase 11), Deployment (Phase 12).
+1. **No AI Runtime / Model Installed Yet:** Ollama, `llama-server`, and `.gguf` models are not installed on this PC. Live generation awaits user approval & manual installation.
+2. **`llama.cpp` Runtime Execution:** `LlamaCppProvider` discovers local `.gguf` files read-only; live `llama-server` generation arrives in Phase 9.
+3. **Split Python 3.15.3 Host Install:** Benign prefix warning inside `backend/.venv`; `python` on PATH still hits WindowsApps stub (worked around cleanly in `verify-foundation.ps1`).
+4. **Minor Documentation Drift:** `README.md` still summarizes Phase 1 quickstart.
+5. **Phase 5–12 Capabilities (Planned):** Local Roblox Knowledge Engine / FTS5 RAG (Phase 5), deeper 8-mode orchestrators (Phase 6), Game Builder (Phase 7), Explorer/Editor & ZIP export (Phase 8), live `llama.cpp` execution (Phase 9), Studio Bridge (Phase 10), Profiling/E2E (Phase 11), Deployment (Phase 12).
 
 ---
 
 ## 5. Next Priority
 
-Await user approval to begin **Phase 5: Roblox Knowledge Engine (Local SQLite FTS5 RAG)** — or install Ollama manually and run a live local prompt test first.
+Await user approval to proceed with either manual **Ollama + compact model installation & live smoke test** or **Phase 5: Roblox Knowledge Engine (Local SQLite FTS5 RAG)**.

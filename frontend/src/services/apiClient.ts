@@ -42,6 +42,33 @@ export interface ProjectCreateInput {
   genre: string;
 }
 
+export interface ProjectUpdateInput {
+  name?: string;
+  description?: string;
+  genre?: string;
+  status?: "active" | "archived";
+}
+
+export type ScriptType = "Script" | "LocalScript" | "ModuleScript" | "Markdown" | "JSON";
+
+export interface ProjectFileItem {
+  id: string;
+  project_id: string;
+  path: string;
+  service: string;
+  script_type: ScriptType;
+  content: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProjectFileUpsertInput {
+  path: string;
+  service: string;
+  script_type: ScriptType;
+  content: string;
+}
+
 export type MemoryCategory = "architecture" | "mechanics" | "economy" | "security" | "constraint";
 
 export interface ProjectMemoryItem {
@@ -58,6 +85,63 @@ export interface ProjectMemoryCreateInput {
   category: MemoryCategory;
   title: string;
   content: string;
+}
+
+export interface ProjectMemoryUpdateInput {
+  category?: MemoryCategory;
+  title?: string;
+  content?: string;
+}
+
+export type AiMode =
+  | "builder"
+  | "coder"
+  | "debugger"
+  | "architect"
+  | "planner"
+  | "auditor"
+  | "optimizer"
+  | "chat";
+
+export type MessageRole = "user" | "assistant" | "system";
+
+export interface ConversationItem {
+  id: string;
+  project_id: string | null;
+  mode: AiMode;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MessageItem {
+  id: string;
+  conversation_id: string;
+  role: MessageRole;
+  content: string;
+  model_name: string | null;
+  created_at: string;
+}
+
+export interface ConversationDetailItem extends ConversationItem {
+  messages: MessageItem[];
+}
+
+export interface ConversationCreateInput {
+  project_id?: string | null;
+  mode?: AiMode;
+  title: string;
+}
+
+export interface ConversationUpdateInput {
+  title?: string;
+  mode?: AiMode;
+}
+
+export interface MessageCreateInput {
+  role: MessageRole;
+  content: string;
+  model_name?: string | null;
 }
 
 export interface SettingsMapPayload {
@@ -210,8 +294,24 @@ export const apiClient = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  updateProject: (projectId: string, payload: ProjectUpdateInput) =>
+    requestJson<ProjectItem>(`/api/v1/projects/${projectId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
   deleteProject: (projectId: string) =>
     requestJson<void>(`/api/v1/projects/${projectId}`, { method: "DELETE" }),
+  listProjectFiles: (projectId: string, signal?: AbortSignal) =>
+    requestJson<ProjectFileItem[]>(`/api/v1/projects/${projectId}/files`, { signal }),
+  upsertProjectFile: (projectId: string, payload: ProjectFileUpsertInput) =>
+    requestJson<ProjectFileItem>(`/api/v1/projects/${projectId}/files`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  deleteProjectFile: (projectId: string, fileId: string) =>
+    requestJson<void>(`/api/v1/projects/${projectId}/files/${fileId}`, {
+      method: "DELETE",
+    }),
   listProjectMemories: (projectId: string, signal?: AbortSignal) =>
     requestJson<ProjectMemoryItem[]>(`/api/v1/projects/${projectId}/memories`, { signal }),
   createProjectMemory: (projectId: string, payload: ProjectMemoryCreateInput) =>
@@ -219,9 +319,41 @@ export const apiClient = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  updateProjectMemory: (
+    projectId: string,
+    memoryId: string,
+    payload: ProjectMemoryUpdateInput
+  ) =>
+    requestJson<ProjectMemoryItem>(`/api/v1/projects/${projectId}/memories/${memoryId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
   deleteProjectMemory: (projectId: string, memoryId: string) =>
     requestJson<void>(`/api/v1/projects/${projectId}/memories/${memoryId}`, {
       method: "DELETE",
+    }),
+  listConversations: (projectId?: string, signal?: AbortSignal) => {
+    const query = projectId ? `?project_id=${encodeURIComponent(projectId)}` : "";
+    return requestJson<ConversationItem[]>(`/api/v1/conversations${query}`, { signal });
+  },
+  createConversation: (payload: ConversationCreateInput) =>
+    requestJson<ConversationItem>("/api/v1/conversations", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getConversation: (conversationId: string, signal?: AbortSignal) =>
+    requestJson<ConversationDetailItem>(`/api/v1/conversations/${conversationId}`, { signal }),
+  updateConversation: (conversationId: string, payload: ConversationUpdateInput) =>
+    requestJson<ConversationItem>(`/api/v1/conversations/${conversationId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteConversation: (conversationId: string) =>
+    requestJson<void>(`/api/v1/conversations/${conversationId}`, { method: "DELETE" }),
+  addMessage: (conversationId: string, payload: MessageCreateInput) =>
+    requestJson<MessageItem>(`/api/v1/conversations/${conversationId}/messages`, {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
   getSettings: (signal?: AbortSignal) =>
     requestJson<SettingsMapPayload>("/api/v1/settings", { signal }),
@@ -230,6 +362,8 @@ export const apiClient = {
       method: "PUT",
       body: JSON.stringify({ settings }),
     }),
+  deleteSetting: (key: string) =>
+    requestJson<void>(`/api/v1/settings/${encodeURIComponent(key)}`, { method: "DELETE" }),
   getInferenceStatus: (signal?: AbortSignal) =>
     requestJson<InferenceStatusPayload>("/api/v1/inference/status", { signal }),
   listHardwareProfiles: (signal?: AbortSignal) =>

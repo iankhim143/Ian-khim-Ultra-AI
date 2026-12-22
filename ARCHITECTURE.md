@@ -122,10 +122,11 @@ Ian-khim-Ultra-AI-main/
 │   │   │   ├── conversations.py    # Conversations & messages CRUD
 │   │   │   └── settings.py         # Non-secret SQLite settings CRUD
 │   │   ├── core/
-│   │   │   ├── config.py           # Typed pydantic-settings config
+│   │   │   ├── config.py           # Typed pydantic-settings config (v0.4.0)
 │   │   │   ├── exceptions.py       # Structured API error handling
 │   │   │   ├── logging.py          # Console + rotating file logs
-│   │   │   └── validators.py       # Path-traversal & secret-key guards
+│   │   │   ├── security.py         # Constant-time SERVER_ACCESS_TOKEN middleware
+│   │   │   └── validators.py       # Path-traversal, secret-key, & setting value checks
 │   │   ├── db/
 │   │   │   ├── connection.py       # DatabaseManager (SQLite WAL + FK)
 │   │   │   ├── dependencies.py     # FastAPI get_db dependency
@@ -216,5 +217,6 @@ Indexed in SQLite FTS5 for deterministic, offline retrieval injected into prompt
 - Secrets and deployment overrides live exclusively in `.env` (never committed; `.env.example` documents safe placeholders).
 - Frontend reads only `VITE_*` public settings (`VITE_API_BASE_URL`).
 - Backend validates all inputs via Pydantic schemas, enforces path-traversal checks on project file paths, rejects secret-like keys in `/api/v1/settings`, and masks sensitive config values in `/api/v1/system/info`.
-- **Audit Gap (2026-12-22):** `SERVER_ACCESS_TOKEN` is currently declared and masked, **not enforced** by any FastAPI middleware or dependency. Enforcement is required before using `DEPLOYMENT_MODE=server`.
-- **Settings Alignment (Phase 4):** Inference settings saved via `/api/v1/settings` (`inference_provider`, `hardware_profile`, `ollama_base_url`, `default_model`, `inference_threads`, `inference_context_length`, `inference_max_tokens`) are now validated and merged with `.env` defaults by `InferenceService` (never exposing or storing secrets).
+- **Server Auth Enforcement (Hardened 2026-12-22):** `ServerAccessTokenMiddleware` enforces `SERVER_ACCESS_TOKEN` in `server` deployment mode using constant-time `hmac.compare_digest` (`Authorization: Bearer` or `X-Access-Token`), leaving `/api/v1/health`, docs, and `OPTIONS` preflight accessible.
+- **Settings Alignment & Validation (Hardened 2026-12-22):** `/api/v1/settings` validates setting keys and values (providers, hardware profiles, numeric bounds, URL schemes, control characters). `/api/v1/system/info` and `InferenceService` both reflect persisted SQLite overrides merged safely with `.env` defaults.
+- **Atomic SQLite Migrations (Hardened 2026-12-22):** `DatabaseManager.initialize()` sets persistent `WAL` mode once and executes split migration statements inside an explicit `BEGIN IMMEDIATE` transaction with full rollback on error.

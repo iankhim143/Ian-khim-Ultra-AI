@@ -102,7 +102,7 @@ export function EditorPage() {
       <ModuleNotice
         phase="Phase 8"
         title="Code Viewer & Luau Editor"
-        summary="Interactive preview of the modular Roblox Explorer and Luau code pane. Below are read-only architectural samples; live file editing and project persistence unlock in Phase 3 & Phase 8."
+        summary="Interactive preview of the modular Roblox Explorer and Luau code pane. Below are read-only architectural samples; backend project_files persistence is live, and the interactive editor UI unlocks in Phase 8."
         capabilities={[
           "Roblox Service tree navigation",
           "Typed Luau (--!strict) inspection with server/client placement clarity",

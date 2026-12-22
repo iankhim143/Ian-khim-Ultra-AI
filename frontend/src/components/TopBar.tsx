@@ -42,7 +42,7 @@ export function TopBar({ currentModule, backend, onToggleMobileNav }: TopBarProp
           <span className="topbar-sep">/</span>
           <h1 className="topbar-module-title">{currentModule.label}</h1>
           <span className="phase-pill">
-            {health?.phase ?? "phase-2-shell"}
+            {health?.phase ?? "phase-4-inference"}
           </span>
         </div>
       </div>

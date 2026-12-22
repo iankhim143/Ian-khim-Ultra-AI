@@ -58,4 +58,53 @@ describe("apiClient", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     await expect(apiClient.getHealth()).rejects.toThrow("Failed to fetch");
   });
+
+  it("wires project file, patch, conversation, message, and deleteSetting endpoints", async () => {
+    const calls: Array<{ url: string; method: string }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        calls.push({ url: String(input), method: init?.method ?? "GET" });
+        const status = init?.method === "DELETE" ? 204 : 200;
+        return {
+          ok: true,
+          status,
+          json: async () => ({}),
+        };
+      })
+    );
+
+    await apiClient.updateProject("p1", { name: "Renamed" });
+    await apiClient.listProjectFiles("p1");
+    await apiClient.upsertProjectFile("p1", {
+      path: "ServerScriptService/Main.server.luau",
+      service: "ServerScriptService",
+      script_type: "Script",
+      content: "--!strict",
+    });
+    await apiClient.deleteProjectFile("p1", "f1");
+    await apiClient.updateProjectMemory("p1", "m1", { title: "Updated" });
+    await apiClient.listConversations("p1");
+    await apiClient.createConversation({ project_id: "p1", mode: "coder", title: "Thread" });
+    await apiClient.getConversation("c1");
+    await apiClient.updateConversation("c1", { title: "Thread v2" });
+    await apiClient.addMessage("c1", { role: "user", content: "Hello" });
+    await apiClient.deleteConversation("c1");
+    await apiClient.deleteSetting("default_model");
+
+    expect(calls).toEqual([
+      { url: "http://127.0.0.1:8000/api/v1/projects/p1", method: "PATCH" },
+      { url: "http://127.0.0.1:8000/api/v1/projects/p1/files", method: "GET" },
+      { url: "http://127.0.0.1:8000/api/v1/projects/p1/files", method: "PUT" },
+      { url: "http://127.0.0.1:8000/api/v1/projects/p1/files/f1", method: "DELETE" },
+      { url: "http://127.0.0.1:8000/api/v1/projects/p1/memories/m1", method: "PATCH" },
+      { url: "http://127.0.0.1:8000/api/v1/conversations?project_id=p1", method: "GET" },
+      { url: "http://127.0.0.1:8000/api/v1/conversations", method: "POST" },
+      { url: "http://127.0.0.1:8000/api/v1/conversations/c1", method: "GET" },
+      { url: "http://127.0.0.1:8000/api/v1/conversations/c1", method: "PATCH" },
+      { url: "http://127.0.0.1:8000/api/v1/conversations/c1/messages", method: "POST" },
+      { url: "http://127.0.0.1:8000/api/v1/conversations/c1", method: "DELETE" },
+      { url: "http://127.0.0.1:8000/api/v1/settings/default_model", method: "DELETE" },
+    ]);
+  });
 });

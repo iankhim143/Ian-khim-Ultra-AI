@@ -10,6 +10,7 @@ from app.api.v1.router import api_v1_router
 from app.core.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
+from app.core.security import ServerAccessTokenMiddleware
 from app.db.connection import DatabaseManager
 
 
@@ -25,13 +26,19 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         db = DatabaseManager(settings.database_path)
         db.initialize()
         app_instance.state.db = db
+        if settings.deployment_mode == "server" and not settings.has_server_token:
+            logger.warning(
+                "SERVER_ACCESS_TOKEN is empty while DEPLOYMENT_MODE=server; "
+                "API endpoints are currently unauthenticated."
+            )
         logger.info(
-            "%s v%s starting in %s mode (provider=%s, device=%s, db=%s)",
+            "%s v%s starting in %s mode (provider=%s, device=%s, profile=%s, db=%s)",
             settings.app_name,
             settings.app_version,
             settings.deployment_mode,
             settings.inference_provider,
             settings.inference_device,
+            settings.hardware_profile,
             settings.database_path,
         )
         yield
@@ -47,6 +54,8 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
     if custom_settings is not None:
         app.dependency_overrides[get_settings] = lambda: custom_settings
 
+    # Added before CORS so CORS wraps auth middleware (handles preflight OPTIONS).
+    app.add_middleware(ServerAccessTokenMiddleware, settings=settings)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
