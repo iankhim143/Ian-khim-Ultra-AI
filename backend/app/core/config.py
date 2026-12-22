@@ -45,9 +45,15 @@ class Settings(BaseSettings):
     default_model: str = "qwen2.5-coder:3b"
 
     inference_device: Literal["cpu", "gpu"] = "cpu"
+    hardware_profile: Literal[
+        "low_ram_cpu", "legacy_cpu", "modern_cpu", "workstation_high", "custom"
+    ] = "legacy_cpu"
     inference_threads: int = Field(default=4, ge=1, le=64)
     inference_context_length: int = Field(default=4096, ge=512, le=32768)
+    inference_max_tokens: int = Field(default=1024, ge=64, le=8192)
     inference_gpu_layers: int = Field(default=0, ge=0, le=128)
+    inference_timeout_seconds: int = Field(default=180, ge=10, le=900)
+    ollama_keep_alive: str = "5m"
 
     server_access_token: str = ""
 

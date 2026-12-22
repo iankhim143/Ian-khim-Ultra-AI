@@ -8,8 +8,11 @@ export function SettingsPage({ backend }: { backend: BackendStatusState }) {
 
   const [defaultModel, setDefaultModel] = useState("qwen2.5-coder:3b");
   const [inferenceProvider, setInferenceProvider] = useState("ollama");
+  const [hardwareProfile, setHardwareProfile] = useState("legacy_cpu");
+  const [ollamaBaseUrl, setOllamaBaseUrl] = useState("http://127.0.0.1:11434");
   const [inferenceThreads, setInferenceThreads] = useState("4");
   const [contextLength, setContextLength] = useState("4096");
+  const [maxTokens, setMaxTokens] = useState("1024");
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -19,10 +22,13 @@ export function SettingsPage({ backend }: { backend: BackendStatusState }) {
       const res = await apiClient.getSettings();
       if (res.settings.default_model) setDefaultModel(res.settings.default_model);
       if (res.settings.inference_provider) setInferenceProvider(res.settings.inference_provider);
+      if (res.settings.hardware_profile) setHardwareProfile(res.settings.hardware_profile);
+      if (res.settings.ollama_base_url) setOllamaBaseUrl(res.settings.ollama_base_url);
       if (res.settings.inference_threads) setInferenceThreads(res.settings.inference_threads);
       if (res.settings.inference_context_length) {
         setContextLength(res.settings.inference_context_length);
       }
+      if (res.settings.inference_max_tokens) setMaxTokens(res.settings.inference_max_tokens);
     } catch {
       // Backend may be offline in isolated preview; keep defaults cleanly.
     }
@@ -41,10 +47,13 @@ export function SettingsPage({ backend }: { backend: BackendStatusState }) {
       await apiClient.updateSettings({
         default_model: defaultModel.trim(),
         inference_provider: inferenceProvider,
+        hardware_profile: hardwareProfile,
+        ollama_base_url: ollamaBaseUrl.trim(),
         inference_threads: inferenceThreads.trim(),
         inference_context_length: contextLength.trim(),
+        inference_max_tokens: maxTokens.trim(),
       });
-      setStatusMessage("Preferences saved to SQLite.");
+      setStatusMessage("Preferences saved to SQLite and applied to local inference.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save settings.");
     } finally {
@@ -125,6 +134,34 @@ export function SettingsPage({ backend }: { backend: BackendStatusState }) {
           </label>
 
           <label className="field-stack">
+            <span className="field-label">Hardware Profile</span>
+            <select
+              className="text-input"
+              aria-label="Hardware Profile"
+              value={hardwareProfile}
+              onChange={(e) => setHardwareProfile(e.target.value)}
+            >
+              <option value="low_ram_cpu">low_ram_cpu (6–8 GB usable)</option>
+              <option value="legacy_cpu">legacy_cpu (i3-2100 / 12 GB)</option>
+              <option value="modern_cpu">modern_cpu (Ryzen 5 / 16 GB)</option>
+              <option value="workstation_high">workstation_high (Ryzen 7 / 32 GB+)</option>
+              <option value="custom">custom (manual limits)</option>
+            </select>
+          </label>
+
+          <label className="field-stack">
+            <span className="field-label">Ollama Base URL</span>
+            <input
+              type="url"
+              className="text-input"
+              aria-label="Ollama Base URL"
+              value={ollamaBaseUrl}
+              onChange={(e) => setOllamaBaseUrl(e.target.value)}
+              required
+            />
+          </label>
+
+          <label className="field-stack">
             <span className="field-label">Default Model</span>
             <input
               type="text"
@@ -160,6 +197,20 @@ export function SettingsPage({ backend }: { backend: BackendStatusState }) {
               aria-label="Context Length"
               value={contextLength}
               onChange={(e) => setContextLength(e.target.value)}
+              required
+            />
+          </label>
+
+          <label className="field-stack">
+            <span className="field-label">Max Output Tokens</span>
+            <input
+              type="number"
+              min={64}
+              max={8192}
+              className="text-input"
+              aria-label="Max Output Tokens"
+              value={maxTokens}
+              onChange={(e) => setMaxTokens(e.target.value)}
               required
             />
           </label>

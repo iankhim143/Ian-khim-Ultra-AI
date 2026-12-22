@@ -1,7 +1,7 @@
 # ARCHITECTURE — IANKHIM ULTRA
 
 > **Tagline:** *Your Roblox Development Intelligence*  
-> **Version:** 0.3.0-phase3 (Phases 1–3 runtime-verified on Python 3.15.3 / Node 26.15.1)  
+> **Version:** 0.4.0-phase4 (Phases 1–4 implemented; mocked inference tests passing)  
 > **Last Updated:** 2026-12-22
 
 ---
@@ -105,9 +105,19 @@ Ian-khim-Ultra-AI-main/
 │   ├── app/
 │   │   ├── __init__.py
 │   │   ├── main.py                 # FastAPI app factory, CORS, lifespan DB init
+│   │   ├── ai/                     # Phase 4: provider-independent inference
+│   │   │   ├── base.py             # Abstract InferenceProvider ABC
+│   │   │   ├── exceptions.py       # ProviderUnavailable / ModelNotFound / Timeout
+│   │   │   ├── hardware.py         # Configurable CPU/Ryzen profiles + RAM probe
+│   │   │   ├── modes.py            # 8 modular Roblox mode prompts
+│   │   │   ├── registry.py         # Provider factory
+│   │   │   ├── service.py          # InferenceService (.env + SQLite overrides)
+│   │   │   ├── types.py            # ChatMessage, ModelInfo, StreamChunk, etc.
+│   │   │   └── providers/          # ollama.py (live), llamacpp.py (Phase 9 stub)
 │   │   ├── api/v1/
 │   │   │   ├── router.py           # API v1 router registry
 │   │   │   ├── health.py           # /health & /system/info
+│   │   │   ├── inference.py        # /status, /models, /profiles, /modes, /generate, /stream
 │   │   │   ├── projects.py         # Projects, files, memories CRUD
 │   │   │   ├── conversations.py    # Conversations & messages CRUD
 │   │   │   └── settings.py         # Non-secret SQLite settings CRUD
@@ -136,13 +146,15 @@ Ian-khim-Ultra-AI-main/
 │   │   ├── vite-env.d.ts           # Vite client ambient types for import.meta.env
 │   │   ├── App.tsx
 │   │   ├── config/env.ts
-│   │   ├── hooks/useBackendStatus.ts
+│   │   ├── hooks/
+│   │   │   ├── useBackendStatus.ts
+│   │   │   └── useInferenceStatus.ts
 │   │   ├── services/apiClient.ts
 │   │   ├── types/navigation.ts
 │   │   ├── components/             # Icons, ModuleNotice, Sidebar, StatusBar, TopBar
-│   │   ├── pages/                  # DashboardPage, ModulePages, ProjectsPage, SettingsPage
+│   │   ├── pages/                  # DashboardPage, ModulePages, WorkspacePage, ProjectsPage, SettingsPage
 │   │   └── styles/                 # tokens.css, layout.css
-│   └── tests/                      # setup, env, apiClient, App, ProjectsPage
+│   └── tests/                      # setup, env, apiClient, App, ProjectsPage, WorkspacePage
 ├── knowledge/
 │   └── README.md                   # Placeholder (corpus planned for Phase 5)
 └── scripts/
@@ -205,4 +217,4 @@ Indexed in SQLite FTS5 for deterministic, offline retrieval injected into prompt
 - Frontend reads only `VITE_*` public settings (`VITE_API_BASE_URL`).
 - Backend validates all inputs via Pydantic schemas, enforces path-traversal checks on project file paths, rejects secret-like keys in `/api/v1/settings`, and masks sensitive config values in `/api/v1/system/info`.
 - **Audit Gap (2026-12-22):** `SERVER_ACCESS_TOKEN` is currently declared and masked, **not enforced** by any FastAPI middleware or dependency. Enforcement is required before using `DEPLOYMENT_MODE=server`.
-- **Audit Gap (2026-12-22):** Preferences saved via `/api/v1/settings` (SQLite) are currently decoupled from backend `Settings` (`.env`/defaults) and do not perform typed validation on numeric ranges.
+- **Settings Alignment (Phase 4):** Inference settings saved via `/api/v1/settings` (`inference_provider`, `hardware_profile`, `ollama_base_url`, `default_model`, `inference_threads`, `inference_context_length`, `inference_max_tokens`) are now validated and merged with `.env` defaults by `InferenceService` (never exposing or storing secrets).

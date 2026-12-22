@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { BackendStatusState } from "../hooks/useBackendStatus";
-import { AI_MODES } from "../types/navigation";
+import { useInferenceStatus } from "../hooks/useInferenceStatus";
 import { ModuleNotice } from "../components/ModuleNotice";
+
+export { WorkspacePage } from "./WorkspacePage";
 
 const SAMPLE_SCRIPTS = [
   {
@@ -49,75 +51,6 @@ local EconomyConfig = {
 return table.freeze(EconomyConfig)`,
   },
 ];
-
-export function WorkspacePage() {
-  const [selectedModeId, setSelectedModeId] = useState(AI_MODES[0].id);
-  const activeMode = AI_MODES.find((m) => m.id === selectedModeId) ?? AI_MODES[0];
-
-  return (
-    <div className="page-stack">
-      <ModuleNotice
-        phase="Phase 4 & Phase 6"
-        title="AI Workspace — 8 Specialized Roblox Modes"
-        summary="Select a specialized mode below to inspect its engineering role and output contract. Live local LLM inference (Ollama / llama.cpp) connects in Phase 4, and mode orchestrators activate in Phase 6."
-        capabilities={[
-          "Local-only inference via replaceable Ollama and llama.cpp adapters",
-          "Grounded in SQLite FTS5 Roblox documentation (Phase 5)",
-          "Project memory injection and persistent conversation threads (Phase 3)",
-        ]}
-        actionLabel="Run AI Prompt"
-      />
-
-      <section className="two-col-grid">
-        <article className="panel">
-          <h3 className="panel-title">Select Mode Specification</h3>
-          <div className="mode-grid">
-            {AI_MODES.map((mode) => (
-              <button
-                key={mode.id}
-                type="button"
-                className={`mode-card ${mode.id === activeMode.id ? "mode-card--active" : ""}`}
-                aria-pressed={mode.id === activeMode.id}
-                onClick={() => setSelectedModeId(mode.id)}
-              >
-                <div className="mode-card-name">{mode.name}</div>
-                <div className="mode-card-focus">{mode.focus}</div>
-              </button>
-            ))}
-          </div>
-        </article>
-
-        <article className="panel">
-          <h3 className="panel-title">Active Mode: {activeMode.name}</h3>
-          <dl className="kv-list">
-            <dt>Responsibility</dt>
-            <dd>{activeMode.focus}</dd>
-            <dt>Expected Output</dt>
-            <dd>{activeMode.outputs}</dd>
-            <dt>Inference Status</dt>
-            <dd>Disabled (awaiting Phase 4 adapter)</dd>
-          </dl>
-
-          <div className="composer-preview">
-            <label htmlFor="workspace-prompt-preview" className="field-label">
-              Prompt Input (Available in Phase 4/6)
-            </label>
-            <textarea
-              id="workspace-prompt-preview"
-              className="code-textarea"
-              rows={4}
-              disabled
-              placeholder={`[${activeMode.name} Mode] Describe a Roblox system, script, or error once Phase 4/6 is active...`}
-            />
-            <button type="button" className="btn-disabled" disabled>
-              Send to Local Model (Phase 4/6)
-            </button>
-          </div>
-        </article>
-      </section>
-    </div>
-  );
-}
 
 export function GameBuilderPage() {
   return (
@@ -251,40 +184,138 @@ export function KnowledgePage() {
   );
 }
 
+function formatBytes(bytes: number | null): string {
+  if (!bytes || bytes <= 0) return "—";
+  const gb = bytes / (1024 * 1024 * 1024);
+  if (gb >= 1) return `${gb.toFixed(2)} GB`;
+  return `${(bytes / (1024 * 1024)).toFixed(0)} MB`;
+}
+
 export function ModelsPage({ backend }: { backend: BackendStatusState }) {
   const { systemInfo } = backend;
+  const { status, loading, error, refresh } = useInferenceStatus();
 
   return (
     <div className="page-stack">
-      <ModuleNotice
-        phase="Phase 4 & Phase 9"
-        title="Model Manager (Ollama & llama.cpp GGUF)"
-        summary="Manage locally hosted open-weight GGUF models with RAM safety checks tuned for 12 GB RAM and CPU-first execution (no AVX2 assumption on Sandy Bridge i3-2100)."
-        capabilities={[
-          "Inspect Ollama tags and local .gguf files in data/models/",
-          "Switch adapters between Ollama and llama.cpp without touching frontend code",
-          "Recommended quantization sizing (1.5B–4B Q4_K_M) for 12 GB RAM",
-        ]}
-        actionLabel="Switch Active Model"
-      />
+      <section className={`panel ${status?.available ? "" : "panel--accent"}`}>
+        <div className="panel-head-row">
+          <div>
+            <span className={`phase-pill ${status?.available ? "" : "phase-pill--amber"}`}>
+              {loading
+                ? "Probing Provider..."
+                : status?.available
+                  ? `Connected · ${status.provider}`
+                  : "Provider Offline"}
+            </span>
+            <h2 className="panel-title-lg">Model Manager (Ollama &amp; Pluggable Adapters)</h2>
+            <p className="muted-copy">
+              Inspect already-installed local models and hardware-safe defaults. Models are never
+              downloaded or loaded automatically during startup.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={refresh}
+            disabled={loading}
+          >
+            {loading ? "Checking..." : "Refresh Models"}
+          </button>
+        </div>
 
-      <section className="panel">
-        <h3 className="panel-title">Current Configured Adapter</h3>
-        <dl className="kv-list">
-          <dt>Active Provider</dt>
-          <dd>{systemInfo?.inference_provider ?? "ollama (backend offline)"}</dd>
-          <dt>Default Model</dt>
-          <dd>{systemInfo?.default_model ?? "qwen2.5-coder:3b (default)"}</dd>
-          <dt>Device / Threads</dt>
-          <dd>
-            {systemInfo
-              ? `${systemInfo.inference_device} / ${systemInfo.inference_threads} threads`
-              : "cpu / 4 threads (default)"}
-          </dd>
-          <dt>GPU Layers</dt>
-          <dd>{systemInfo ? systemInfo.inference_gpu_layers : "0"}</dd>
-        </dl>
+        {(error || status?.error_message) && (
+          <p className="error-note" role="alert">
+            {error ?? status?.error_message}
+          </p>
+        )}
       </section>
+
+      <section className="two-col-grid">
+        <article className="panel">
+          <h3 className="panel-title">Active Adapter &amp; Hardware Profile</h3>
+          <dl className="kv-list">
+            <dt>Active Provider</dt>
+            <dd>{status?.provider ?? systemInfo?.inference_provider ?? "ollama"}</dd>
+            <dt>Endpoint</dt>
+            <dd>{status?.base_url ?? "http://127.0.0.1:11434"}</dd>
+            <dt>Configured Model</dt>
+            <dd>{status?.configured_model ?? systemInfo?.default_model ?? "qwen2.5-coder:3b"}</dd>
+            <dt>Model Installed</dt>
+            <dd>{status ? (status.model_available ? "Yes" : "No") : "Unknown"}</dd>
+            <dt>Hardware Profile</dt>
+            <dd>{status?.hardware_profile.label ?? "legacy_cpu (default)"}</dd>
+            <dt>Host RAM (Total / Avail)</dt>
+            <dd>
+              {status?.host_memory.total_gb != null
+                ? `${status.host_memory.total_gb} GB / ${status.host_memory.available_gb ?? "?"} GB`
+                : "Unavailable"}
+            </dd>
+            <dt>Effective Threads / Ctx</dt>
+            <dd>
+              {status
+                ? `${status.effective_threads}T / ${status.effective_context_length} tokens`
+                : `${systemInfo?.inference_threads ?? 4}T / ${systemInfo?.inference_context_length ?? 4096} tokens`}
+            </dd>
+            <dt>Max Output / GPU Layers</dt>
+            <dd>
+              {status
+                ? `${status.effective_max_tokens} tokens / ${status.effective_gpu_layers} GPU`
+                : `1024 tokens / ${systemInfo?.inference_gpu_layers ?? 0} GPU`}
+            </dd>
+            <dt>Recommended Range</dt>
+            <dd>{status?.hardware_profile.recommended_model_range ?? "1.5B–3B Q4_K_M"}</dd>
+          </dl>
+        </article>
+
+        <article className="panel">
+          <h3 className="panel-title">Installed Local Models ({status?.models.length ?? 0})</h3>
+          {status && status.models.length > 0 ? (
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th>Params</th>
+                    <th>Quant</th>
+                    <th>Size</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {status.models.map((m) => (
+                    <tr key={m.name}>
+                      <td><code>{m.name}</code></td>
+                      <td>{m.parameter_size ?? "—"}</td>
+                      <td>{m.quantization ?? "—"}</td>
+                      <td>{formatBytes(m.size_bytes)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="muted-copy">
+              No models detected. When Ollama is running, pull a compact model manually, for example:
+            </p>
+          )}
+          <pre className="code-block" style={{ marginTop: "0.75rem" }}>
+{`# Safe for 6–8 GB usable RAM:
+ollama pull qwen2.5-coder:1.5b
+
+# Suitable for 12 GB RAM (i3-2100 target):
+ollama pull qwen2.5-coder:3b`}
+          </pre>
+        </article>
+      </section>
+
+      <ModuleNotice
+        phase="Phase 9"
+        title="Advanced Model Management & llama.cpp GGUF"
+        summary="Full local .gguf file scanning, llama.cpp server management, and per-mode model assignment arrive in Phase 9."
+        capabilities={[
+          "Local .gguf scanner inside data/models/",
+          "Automatic RAM-fit estimator for 12 GB and future Ryzen laptops",
+        ]}
+      />
     </div>
   );
 }

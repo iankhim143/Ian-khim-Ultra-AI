@@ -64,6 +64,94 @@ export interface SettingsMapPayload {
   settings: Record<string, string>;
 }
 
+export interface ModelInfoPayload {
+  name: string;
+  provider: string;
+  size_bytes: number | null;
+  parameter_size: string | null;
+  quantization: string | null;
+  family: string | null;
+  modified_at: string | null;
+}
+
+export interface HardwareProfilePayload {
+  id: string;
+  label: string;
+  description: string;
+  device: "cpu" | "gpu";
+  default_threads: number;
+  default_context_length: number;
+  max_context_length: number;
+  default_max_tokens: number;
+  max_output_tokens: number;
+  default_gpu_layers: number;
+  recommended_model_range: string;
+  recommended_examples: string[];
+  estimated_ram_budget_gb: number;
+  avx2_assumed: boolean;
+}
+
+export interface HostMemoryPayload {
+  total_gb: number | null;
+  available_gb: number | null;
+}
+
+export interface InferenceStatusPayload {
+  provider: string;
+  base_url: string;
+  available: boolean;
+  configured_model: string;
+  model_available: boolean;
+  latency_ms: number | null;
+  error_code: string | null;
+  error_message: string | null;
+  hardware_profile: HardwareProfilePayload;
+  effective_threads: number;
+  effective_context_length: number;
+  effective_max_tokens: number;
+  effective_gpu_layers: number;
+  host_memory: HostMemoryPayload;
+  models: ModelInfoPayload[];
+  auto_download_enabled: boolean;
+  is_foundation_model: boolean;
+}
+
+export interface HardwareProfilesPayload {
+  active_profile_id: string;
+  host_memory: HostMemoryPayload;
+  profiles: HardwareProfilePayload[];
+}
+
+export interface GenerateInput {
+  prompt?: string;
+  messages?: Array<{ role: "user" | "assistant" | "system"; content: string }>;
+  mode: string;
+  model?: string;
+  conversation_id?: string | null;
+  temperature?: number;
+  max_tokens?: number;
+}
+
+export interface GeneratePayload {
+  content: string;
+  model: string;
+  provider: string;
+  mode: string;
+  done_reason: string | null;
+  prompt_tokens: number | null;
+  completion_tokens: number | null;
+  duration_ms: number | null;
+  verified: boolean;
+  disclaimer: string;
+}
+
+export interface StreamCallbacks {
+  onMeta?: (meta: { model: string; mode: string; context_length: number; max_tokens: number }) => void;
+  onToken: (delta: string) => void;
+  onDone?: (meta: { model: string; provider: string; completion_tokens: number | null; done_reason: string | null }) => void;
+  onError: (err: { code: string; message: string }) => void;
+}
+
 export class ApiClientError extends Error {
   readonly status: number;
   readonly code: string;
@@ -142,4 +230,115 @@ export const apiClient = {
       method: "PUT",
       body: JSON.stringify({ settings }),
     }),
+  getInferenceStatus: (signal?: AbortSignal) =>
+    requestJson<InferenceStatusPayload>("/api/v1/inference/status", { signal }),
+  listHardwareProfiles: (signal?: AbortSignal) =>
+    requestJson<HardwareProfilesPayload>("/api/v1/inference/profiles", { signal }),
+  generateInference: (payload: GenerateInput, signal?: AbortSignal) =>
+    requestJson<GeneratePayload>("/api/v1/inference/generate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+      signal,
+    }),
+  streamInference: async (
+    payload: GenerateInput,
+    callbacks: StreamCallbacks,
+    signal?: AbortSignal
+  ): Promise<void> => {
+    const response = await fetch(`${env.apiBaseUrl}/api/v1/inference/stream`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+      },
+      body: JSON.stringify(payload),
+      signal,
+    });
+
+    if (!response.ok) {
+      let message = `Request failed (${response.status})`;
+      let code = `http_${response.status}`;
+      try {
+        const body = (await response.json()) as { error?: { message?: string; code?: string } };
+        if (body.error?.message) message = body.error.message;
+        if (body.error?.code) code = body.error.code;
+      } catch {
+        // Non-JSON error response.
+      }
+      throw new ApiClientError(message, response.status, code);
+    }
+
+    if (!response.body) {
+      callbacks.onError({
+        code: "stream_unavailable",
+        message: "Browser did not receive a streaming response body.",
+      });
+      return;
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const frames = buffer.split("\n\n");
+      buffer = frames.pop() ?? "";
+
+      for (const frame of frames) {
+        const lines = frame.split("\n");
+        let eventName = "message";
+        const dataLines: string[] = [];
+        for (const line of lines) {
+          if (line.startsWith("event:")) {
+            eventName = line.slice(6).trim();
+          } else if (line.startsWith("data:")) {
+            dataLines.push(line.slice(5).trim());
+          }
+        }
+        if (dataLines.length === 0) continue;
+
+        let parsed: Record<string, unknown>;
+        try {
+          parsed = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
+        } catch {
+          callbacks.onError({
+            code: "invalid_stream_event",
+            message: "Received malformed SSE data from backend.",
+          });
+          return;
+        }
+
+        if (eventName === "meta") {
+          callbacks.onMeta?.({
+            model: String(parsed.model ?? ""),
+            mode: String(parsed.mode ?? ""),
+            context_length: Number(parsed.context_length ?? 0),
+            max_tokens: Number(parsed.max_tokens ?? 0),
+          });
+        } else if (eventName === "token") {
+          if (typeof parsed.delta === "string" && parsed.delta) {
+            callbacks.onToken(parsed.delta);
+          }
+        } else if (eventName === "done") {
+          callbacks.onDone?.({
+            model: String(parsed.model ?? ""),
+            provider: String(parsed.provider ?? ""),
+            completion_tokens:
+              typeof parsed.completion_tokens === "number" ? parsed.completion_tokens : null,
+            done_reason: parsed.done_reason ? String(parsed.done_reason) : null,
+          });
+        } else if (eventName === "error") {
+          callbacks.onError({
+            code: String(parsed.code ?? "inference_error"),
+            message: String(parsed.message ?? "Local inference failed."),
+          });
+          return;
+        }
+      }
+    }
+  },
 };

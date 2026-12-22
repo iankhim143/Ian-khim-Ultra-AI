@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0-phase4] - 2026-12-22
+
+### Added
+- Implemented provider-independent local AI inference layer (`backend/app/ai/`): `InferenceProvider` ABC, typed contracts, structured exceptions (`ProviderUnavailableError`, `ModelNotFoundError`, `ProviderTimeoutError`, `InferenceError`), provider factory (`registry.py`), and `InferenceService` merging `.env` defaults with validated SQLite overrides.
+- Added `OllamaProvider` (`backend/app/ai/providers/ollama.py`) supporting `/api/tags`, `/api/chat` generate & NDJSON streaming, `:latest` tag normalization, CPU-safe defaults, and clear offline/missing-model errors. Never auto-downloads (`pull`) or auto-loads models on startup.
+- Added honest `LlamaCppProvider` placeholder stub (`backend/app/ai/providers/llamacpp.py`) preserving extensibility for Phase 9.
+- Added configurable hardware profile registry (`backend/app/ai/hardware.py`) with `low_ram_cpu`, `legacy_cpu` (default), `modern_cpu` (Ryzen 5), `workstation_high` (Ryzen 7), and `custom`, plus stdlib host RAM detection.
+- Added modular 8-mode Roblox prompt registry (`backend/app/ai/modes.py`) with honest local-orchestration identity and `--!strict` Luau conventions.
+- Added Phase 4 REST/SSE endpoints (`backend/app/api/v1/inference.py`, `backend/app/schemas/inference.py`): `/status`, `/models`, `/profiles`, `/modes`, `/generate`, `/stream`. Updated `/api/v1/health` phase to `phase-4-inference`.
+- Connected frontend: extended `apiClient.ts` with typed inference methods and SSE parser, added `useInferenceStatus.ts`, implemented live `WorkspacePage.tsx`, upgraded `ModelsPage` with installed model table & manual `ollama pull` guidance, and added `hardware_profile` / `ollama_base_url` / `inference_max_tokens` to `SettingsPage.tsx`.
+- Added mocked automated tests requiring zero downloaded models: `backend/tests/test_inference.py` and `frontend/tests/WorkspacePage.test.tsx`.
+
+### Verified
+- Backend `pytest`: **24 passed, 1 warning** (1.94s).
+- Frontend `vitest`: **5 files, 10/10 passed**; `tsc -b && vite build`: **passed**.
+- `scripts/verify-foundation.ps1`: **75 passed, 0 failed, 1 skipped**.
+
 ## [Verification] - 2026-12-22
 
 ### Environment & Runtime Verification

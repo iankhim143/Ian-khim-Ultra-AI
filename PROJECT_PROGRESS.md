@@ -1,8 +1,8 @@
 # PROJECT PROGRESS — IANKHIM ULTRA
 
 **Last Updated:** 2026-12-22  
-**Current Phase:** Phase 3 — Backend & Database (Environment Verified & Runtime Tested)  
-**Overall Status:** Phases 1–3 runtime-verified: backend `pytest` **17/17 passed**, frontend `vitest` **8/8 passed**, live FastAPI/SQLite/CORS/Vite smoke tests passed. Ready for approval to begin Phase 4 (or optional Phase 3 hardening).
+**Current Phase:** Phase 4 — Local AI Inference (Implemented & Mock-Verified)  
+**Overall Status:** Phases 1–4 implemented and verified with automated tests (**24/24 backend `pytest`**, **10/10 frontend `vitest`**, **`tsc -b && vite build` passed**). Live Ollama inference requires user installation of Ollama and manual model download (no auto-downloads).
 
 ---
 
@@ -55,41 +55,53 @@
   - `backend/tests/conftest.py`, `test_database.py`, `test_projects_api.py`, `test_conversations_settings_api.py`, updated `test_health.py`.
   - `frontend/tests/ProjectsPage.test.tsx`.
 
+### Phase 4: Local AI Inference (Implemented — 2026-12-22)
+- [x] **Provider-Independent AI Architecture (`backend/app/ai/`):**
+  - Abstract `InferenceProvider` interface (`base.py`), typed contracts (`types.py`), and structured AI exceptions (`exceptions.py`).
+  - `OllamaProvider` (`providers/ollama.py`): `/api/tags` probe & model listing, `/api/chat` generate & NDJSON streaming, `:latest` tag normalization, CPU-safe options, **never auto-pulls models** and **never loads on startup**.
+  - `LlamaCppProvider` (`providers/llamacpp.py`): honest registered placeholder stub preserving pluggable architecture for Phase 9.
+  - `registry.py` factory + `service.py` orchestration merging `.env` defaults with validated SQLite `settings` overrides and optional conversation persistence.
+- [x] **Hardware-Aware Profile System (`backend/app/ai/hardware.py`):**
+  - Configurable profiles: `low_ram_cpu` (6–8 GB usable RAM), `legacy_cpu` (default: i3-2100 / 12 GB RAM), `modern_cpu` (future Ryzen 5 / 16 GB), `workstation_high` (future Ryzen 7 / 32 GB+), and `custom`.
+  - Stdlib-only host RAM detector (`detect_host_memory_gb`) requiring zero extra dependencies.
+- [x] **Modular 8-Mode Registry (`backend/app/ai/modes.py`):**
+  - Base prompt templates for `builder`, `coder`, `debugger`, `architect`, `planner`, `auditor`, `optimizer`, and `chat` (transparent local orchestration identity; Luau `--!strict` guidance; unverified-in-Studio reminder).
+- [x] **REST & SSE API (`backend/app/api/v1/inference.py`, `schemas/inference.py`):**
+  - `GET /api/v1/inference/status`, `/models`, `/profiles`, `/modes`; `POST /api/v1/inference/generate`, `/stream` (`text/event-stream`).
+  - Updated `/api/v1/health` phase to `phase-4-inference`.
+- [x] **Frontend Phase 4 Wiring:**
+  - Extended `apiClient.ts` with typed inference endpoints & SSE `ReadableStream` parser (`AbortSignal` support).
+  - Added `useInferenceStatus.ts` hook.
+  - Implemented live `WorkspacePage.tsx` (8-mode selector, installed model picker, honest offline/missing-model errors, SSE streaming transcript, Stop button, Studio verification disclaimer).
+  - Upgraded `ModelsPage` in `ModulePages.tsx` (live provider status, installed models table, hardware profile & host RAM readout, manual `ollama pull` commands).
+  - Extended `SettingsPage.tsx` with `hardware_profile`, `ollama_base_url`, and `inference_max_tokens` (saved to SQLite and applied by `InferenceService`).
+- [x] **Mocked Automated Tests (No Model Download Required):**
+  - `backend/tests/test_inference.py` (7 test suites covering profiles, 8 modes, Ollama mock transport, errors, NDJSON streaming, llama.cpp stub, SQLite overrides, conversation persistence, SSE endpoint).
+  - `frontend/tests/WorkspacePage.test.tsx` (offline error state + mocked SSE streaming transcript).
+
 ---
 
 ## 3. Verification & Test Status (2026-12-22)
 
 | Check | Status | Notes |
 |---|---|---|
-| Python 3.15.3 wheel compatibility (`pip --dry-run --only-binary=:all:`) | **Passed** | All backend deps resolved to prebuilt wheels (`pydantic-core 2.50.5 cp315`, `httptools 0.9.0 cp315`, `PyYAML 6.0.5 cp315`, `websockets 17.4 cp315`, `watchfiles 1.3.0 abi3`, `fastapi 0.168.4`, `uvicorn 0.58.0`, `pytest 8.4.2`) |
-| Backend `pytest` (`backend/.venv`) | **Passed (17 passed, 1 warning)** | 1 benign `StarletteDeprecationWarning` (`httpx` vs `httpx2` in `TestClient`) |
-| Frontend `vitest` (`npm.cmd test`) | **Passed (4 files, 8/8 tests)** | Initial run had 1 failure (`App.test.tsx:89` duplicate text match); fixed and re-verified |
-| Frontend `tsc -b && vite build` (`npm.cmd run build`) | **Passed** | Initial run failed (`TS2339: ImportMeta.env`); fixed by adding `frontend/src/vite-env.d.ts` |
-| Live FastAPI + SQLite + CORS + Vite smoke test | **Passed** | Verified `/health`, `/system/info`, CORS preflight, full CRUD for projects/files/memories/conversations/messages/settings, path-traversal 400, secret-key 400, cascade delete cleanup (0 orphan rows), WAL mode, rotating log file, Vite HTTP 200 |
-| `scripts/verify-foundation.ps1` | **Passed (75 passed, 0 failed, 1 skipped)** | Executed vitest & build cleanly under `-ExecutionPolicy Bypass`; still skips pytest because `python` on PATH hits WindowsApps alias instead of `backend/.venv/Scripts/python.exe` |
+| Backend `pytest` (`backend/.venv`) | **Passed (24 passed, 1 warning)** | Includes all Phase 1–3 tests + 7 new mocked Phase 4 suites (1.94s). 1 benign `StarletteDeprecationWarning` (`httpx` vs `httpx2`). |
+| Frontend `vitest` (`npm.cmd test`) | **Passed (5 files, 10/10 tests)** | Includes `WorkspacePage.test.tsx` offline & SSE streaming tests. |
+| Frontend `tsc -b && vite build` (`npm.cmd run build`) | **Passed** | Built cleanly (`dist/assets/index-DB1syIEX.js` 191.50 kB / 59.04 kB gzip). |
+| `scripts/verify-foundation.ps1` | **Passed (75 passed, 0 failed, 1 skipped)** | Skips pytest only because `python` on PATH still hits WindowsApps alias instead of `backend/.venv/Scripts/python.exe`. |
 
 ---
 
 ## 4. Known Issues & Remaining Items (2026-12-22)
 
-1. **Split Python 3.15.3 Host Install & PATH Order:** `C:\Python315\` holds `python.exe`/DLLs while `C:\Users\user\AppData\Local\Programs\Python\Python315\` holds `Lib/`/`Scripts/pip.exe`. Using `backend/.venv/Scripts/python.exe` works (prints a benign prefix warning). `python` on PATH still resolves to the WindowsApps Store stub, and `npm.ps1` is blocked by PowerShell execution policy (`npm.cmd` works).
-2. **Hardware Profile Mismatch (Critical for AI Sizing):** Current host has **5.9 GB usable RAM** (8 GB installed, ~2 GB Vega 8 reserved) vs the documented 12 GB target. Default `qwen2.5-coder:3b` may cause tight memory pressure alongside OS + browser + FastAPI.
-3. **Unenforced `SERVER_ACCESS_TOKEN`:** Configured in `config.py`/`.env.example` and reported via `server_token_configured`, but no middleware or dependency enforces it on API routes in `server` mode.
-4. **Disconnected Settings Persistence:** `SettingsPage.tsx` saves to SQLite (`/api/v1/settings`), whereas `config.py` and `/api/v1/system/info` read only `.env`/defaults. `SettingsPage.tsx` silently ignores `getSettings()` errors and `/api/v1/settings` does not validate value types/ranges.
-5. **Minor Code / UI / Contract Gaps Remaining:**
-   - `frontend/src/services/apiClient.ts` does not yet wrap `project_files`, `conversations`/`messages`, `updateProject`, `updateProjectMemory`, or `deleteSetting`.
-   - `ProjectsPage.tsx` lacks `AbortController` on `loadProjects`.
-   - `navigation.ts` labels `Projects` as including conversation history and ZIP export, though neither is wired in UI.
-   - `DatabaseManager.initialize()` calls `conn.executescript()` inside `session()`, which implicitly commits before running the script, and `session()` re-runs `PRAGMA journal_mode = WAL;` on every connection.
-   - Version drift: `backend/app/core/config.py` (`0.1.0`), `frontend/package.json` (`0.2.0`), `CHANGELOG.md` (`0.3.0-phase3`); stale Phase 1/2 labels remain in `README.md`, `DashboardPage.tsx`, `TopBar.tsx`, and `ModulePages.tsx`.
-   - `scripts/verify-foundation.ps1` does not yet check `backend/.venv/Scripts/python.exe` or `npm.cmd`.
-   - `npm` warned that `esbuild@0.21.5` postinstall script is not covered by `allowScripts` (runtime & build still work via `@esbuild/win32-x64` optional dep).
-6. **Phase 4–12 Capabilities (Missing / Planned):** Local AI inference adapters (Phase 4), Roblox Knowledge Engine / FTS5 RAG (Phase 5), 8 AI Modes, Game Builder, Code Editor persistence & ZIP Export, Model Manager actions, Studio Bridge, Deployment (Phases 6–12).
+1. **Ollama / Model Not Installed on Host:** Live end-to-end token generation requires installing Ollama manually and pulling a compact model (e.g. `qwen2.5-coder:1.5b` for 6–8 GB usable RAM, or `qwen2.5-coder:3b` for 12 GB RAM).
+2. **`llama.cpp` Adapter Stub Only:** `LlamaCppProvider` is registered for pluggability but intentionally returns `provider_not_implemented` until Phase 9.
+3. **Split Python 3.15.3 Host Install & PATH Order:** `C:\Python315\` holds `python.exe`/DLLs while `C:\Users\user\AppData\Local\Programs\Python\Python315\` holds `Lib/`/`Scripts/pip.exe`. Using `backend/.venv/Scripts/python.exe` works with a benign prefix warning.
+4. **Pre-existing Non-Blocking Gaps:** `SERVER_ACCESS_TOKEN` not yet enforced in `server` mode; `apiClient.ts` lacks wrappers for `project_files`, `conversations`/`messages`, `updateProject`, `updateProjectMemory`, `deleteSetting`; `SettingsPage` ignores offline load errors; `DatabaseManager.initialize()` uses `executescript()` and re-runs `PRAGMA journal_mode = WAL`; version string drift (`0.1.0` / `0.2.0` / `0.4.0-phase4`); `README.md` still references Phase 1.
+5. **Phase 5–12 Capabilities (Planned):** Local Roblox Knowledge Engine / FTS5 RAG (Phase 5), deeper 8-mode orchestrators (Phase 6), Game Builder (Phase 7), Explorer/Editor & ZIP export (Phase 8), llama.cpp & GGUF scanner (Phase 9), Studio Bridge (Phase 10), Profiling/E2E (Phase 11), Deployment (Phase 12).
 
 ---
 
 ## 5. Next Priority
 
-Await user approval to proceed with either:
-1. Small pre-Phase 4 hardening (`SERVER_ACCESS_TOKEN` enforcement, `verify-foundation.ps1` venv/`npm.cmd` support, settings validation/wiring, version/doc alignment), **or**
-2. Begin **Phase 4: Local AI Inference** (Ollama & llama.cpp GGUF adapters with SSE streaming and RAM-safe defaults for 5.9 GB usable RAM).
+Await user approval to begin **Phase 5: Roblox Knowledge Engine (Local SQLite FTS5 RAG)** — or install Ollama manually and run a live local prompt test first.
