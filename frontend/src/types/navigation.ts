@@ -63,9 +63,9 @@ export const NAV_MODULES: NavModule[] = [
     id: "editor",
     label: "Code Viewer & Editor",
     group: "Project & Code",
-    description: "Modular Roblox Explorer tree and Luau --!strict code inspector.",
-    phaseLabel: "Phase 8",
-    status: "preview",
+    description: "Virtual Roblox Explorer tree, syntax-highlighted Luau editor, and ZIP export.",
+    phaseLabel: "Live",
+    status: "live",
   },
   {
     id: "knowledge",

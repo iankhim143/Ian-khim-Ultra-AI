@@ -1,8 +1,8 @@
 # PROJECT PROGRESS — IANKHIM ULTRA
 
 **Last Updated:** 2026-12-22  
-**Current Phase:** Phase 7 — Complete Roblox Game Builder (Verified)  
-**Overall Status:** Phases 1–7 complete and verified (**`verify-foundation.ps1`: 97 passed, 0 failed, 0 skipped**; **63/63 backend `pytest`**, **14/14 frontend `vitest`**, **`tsc -b && vite build` passed**). Live Ollama/llama.cpp inference awaits user approval and manual model installation.
+**Current Phase:** Phase 8 — Project Management & Export (Verified)  
+**Overall Status:** Phases 1–8 complete and verified (**`verify-foundation.ps1`: 103 passed, 0 failed, 0 skipped**; **68/68 backend `pytest`**, **16/16 frontend `vitest`**, **`tsc -b && vite build` passed**). Live Ollama/llama.cpp inference awaits user approval and manual model installation.
 
 ---
 
@@ -116,16 +116,23 @@
 - [x] **Interactive Game Builder UI (`frontend/src/pages/GameBuilderPage.tsx`, `apiClient.ts`, `navigation.ts`, `layout.css`):** Full builder form with genre templates, optional toggles, iterative safe-save mode, target project selector, live validation button, tabbed inspector (GDD & Loop, Files & Tree, Remotes & DataStore, Dependencies & Validation, Studio Checklist & Citations), and honest unverified-in-Studio badges.
 - [x] **Automated Tests:** Added `backend/tests/test_builder.py` (11 test cases across all 7 genres, validator failure detection, iterative updates, selective regeneration, offline AI honesty, and online AI mock enrichment) and `frontend/tests/GameBuilderPage.test.tsx`.
 
+### Phase 8: Project Management & Export (Completed — 2026-12-22)
+- [x] **File Update/Rename Endpoint (`backend/app/services/project_service.py`, `api/v1/projects.py`, `schemas/projects.py`):** Added `PATCH /api/v1/projects/{project_id}/files/{file_id}` with virtual path normalization, duplicate-path `409 file_path_conflict`, and traversal protection.
+- [x] **Rojo-Compatible Streaming ZIP Exporter (`backend/app/services/export_service.py`, `api/v1/projects.py`, `main.py`):** Added `GET /api/v1/projects/{project_id}/export/preview` and streaming `GET /api/v1/projects/{project_id}/export` (`include_memories`, `include_docs`, optional `save_copy` into `exports_dir`). Produces valid `.zip` archives with `default.project.json` (Rojo 7 DataModel tree mapping), `README.md`, `project-manifest.json` (SHA-256 checksums + metadata), optional `MEMORY.md`, `src/<Service>/...` scripts, `docs/...`, Rojo naming hints, and explicit `unverified_in_studio` headers/disclaimer. Exposed export headers in CORS.
+- [x] **Full Project Management UI (`frontend/src/pages/ProjectsPage.tsx`):** Added status filter (`all`/`active`/`archived`), search input, inline project editing, archive/restore toggle, two-step delete confirmation, category-filtered and inline-editable project memories, `Open in Editor` navigation wiring via `App.tsx`, and live Export Preview + ZIP Download panel.
+- [x] **Virtual Roblox Explorer & Luau Editor (`frontend/src/pages/EditorPage.tsx`, `components/LuauCodeHighlighter.tsx`, `utils/robloxTree.ts`):** Live collapsible Roblox Explorer tree grouped by service with script-type badges (`S`, `LS`, `MS`, `MD`, `JS`), file filter, `+ New File` creation, inline rename/service/type controls, `Ctrl+S` save shortcut, revert/delete, pure-React syntax-highlighted view (Luau/JSON/Markdown), Phase 7 project validation trigger, and one-click ZIP export.
+- [x] **Automated Tests:** Added `backend/tests/test_export_and_files.py` (5 integration tests including Phase 7 → Phase 8 ZIP round-trip), `frontend/tests/EditorPage.test.tsx`, expanded `frontend/tests/ProjectsPage.test.tsx` and `frontend/tests/apiClient.test.ts`, and bumped health/version checks to `0.8.0` / `phase-8-project-export`.
+
 ---
 
 ## 3. Verification & Test Status (2026-12-22)
 
 | Check | Status | Notes |
 |---|---|---|
-| `scripts/verify-foundation.ps1` | **Passed (97 passed, 0 failed, 0 skipped)** | Structural checks + `backend/.venv` `pytest` + `vitest` + `tsc -b && vite build` |
-| Backend `pytest` (`backend/.venv`) | **Passed (63 passed, 1 warning)** | Includes Phase 1–7 + hardening/security tests (5.04s). 1 benign `StarletteDeprecationWarning`. |
-| Frontend `vitest` (`npm.cmd test`) | **Passed (7 files, 14/14 tests)** | Includes `GameBuilderPage.test.tsx` and builder API client tests |
-| Frontend `tsc -b && vite build` | **Passed** | Built cleanly (`dist/assets/index-CY6pS_Qw.js` 218.60 kB / 64.85 kB gzip) |
+| `scripts/verify-foundation.ps1` | **Passed (103 passed, 0 failed, 0 skipped)** | Structural checks + `backend/.venv` `pytest` + `vitest` + `tsc -b && vite build` |
+| Backend `pytest` (`backend/.venv`) | **Passed (68 passed, 1 warning)** | Includes Phase 1–8 + hardening/security tests (6.79s). 1 benign `StarletteDeprecationWarning`. |
+| Frontend `vitest` (`npm.cmd test`) | **Passed (8 files, 16/16 tests)** | Includes `ProjectsPage.test.tsx`, `EditorPage.test.tsx`, and Phase 8 API client tests |
+| Frontend `tsc -b && vite build` | **Passed** | Built cleanly (`dist/assets/index-2bgE63Th.js` 242.94 kB / 70.75 kB gzip) |
 | Secret & generated-file scan | **Passed** | Zero secret patterns or forbidden artifacts |
 
 ---
@@ -133,14 +140,14 @@
 ## 4. Known Issues & Remaining Items (2026-12-22)
 
 1. **No AI Runtime / Model Installed Yet:** Ollama, `llama-server`, and `.gguf` models are not installed on this PC. Live generation awaits user approval & manual installation.
-2. **Generated Luau Scripts Unverified in Studio:** All Game Builder output is explicitly tagged `generated_unverified`; direct Roblox Studio sync arrives in Phase 10.
+2. **Generated Luau Scripts Unverified in Studio:** All Game Builder and exported output is explicitly tagged `generated_unverified` / `unverified_in_studio`; direct Roblox Studio sync arrives in Phase 10.
 3. **`llama.cpp` Runtime Execution:** `LlamaCppProvider` discovers local `.gguf` files read-only; live `llama-server` generation arrives in Phase 9.
 4. **Split Python 3.15.3 Host Install:** Benign prefix warning inside `backend/.venv`; `python` on PATH still hits WindowsApps stub (worked around cleanly in `verify-foundation.ps1`).
 5. **Minor Documentation Drift:** `README.md` still summarizes Phase 1 quickstart.
-6. **Phase 8–12 Capabilities (Planned):** Explorer/Editor & ZIP export (Phase 8), Model Management & live `llama.cpp` execution (Phase 9), Studio Bridge (Phase 10), Profiling/E2E (Phase 11), Deployment (Phase 12).
+6. **Phase 9–12 Capabilities (Planned):** Model Management & live `llama.cpp` execution (Phase 9), Studio Bridge (Phase 10), Profiling/E2E (Phase 11), Deployment (Phase 12).
 
 ---
 
 ## 5. Next Priority
 
-Proceed to **Phase 8: Project Management & Export** (virtual Roblox Explorer tree, multi-file Luau code viewer/editor wired to `project_files`, and valid `.zip` export with `default.project.json`).
+Proceed to **Phase 9: Model Management** (local `.gguf` scanner UI, Ollama model inspection/advisor, CPU RAM estimator for 6–12 GB hosts, and per-mode adapter/model switching).

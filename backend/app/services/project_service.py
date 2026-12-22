@@ -2,12 +2,13 @@
 
 import sqlite3
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import ConflictError, NotFoundError
 from app.core.validators import normalize_virtual_file_path
 from app.db.connection import DatabaseManager
 from app.schemas.projects import (
     ProjectCreate,
     ProjectFileResponse,
+    ProjectFileUpdate,
     ProjectFileUpsert,
     ProjectMemoryCreate,
     ProjectMemoryResponse,
@@ -149,6 +150,55 @@ class ProjectService:
                     ),
                 )
 
+            conn.execute("UPDATE projects SET updated_at = ? WHERE id = ?", (now, project_id))
+            row = conn.execute("SELECT * FROM project_files WHERE id = ?", (file_id,)).fetchone()
+            assert row is not None
+            return _row_to_file(row)
+
+    def update_file(
+        self, project_id: str, file_id: str, payload: ProjectFileUpdate
+    ) -> ProjectFileResponse:
+        with self.db.session() as conn:
+            ensure_project_exists(conn, project_id)
+            existing = conn.execute(
+                "SELECT * FROM project_files WHERE id = ? AND project_id = ?",
+                (file_id, project_id),
+            ).fetchone()
+            if existing is None:
+                raise NotFoundError(f"File '{file_id}' was not found.", code="file_not_found")
+
+            next_path = (
+                normalize_virtual_file_path(payload.path)
+                if payload.path is not None
+                else existing["path"]
+            )
+            if next_path != existing["path"]:
+                clash = conn.execute(
+                    "SELECT id FROM project_files WHERE project_id = ? AND path = ? AND id != ?",
+                    (project_id, next_path, file_id),
+                ).fetchone()
+                if clash is not None:
+                    raise ConflictError(
+                        f"A file already exists at '{next_path}'.", code="file_path_conflict"
+                    )
+
+            next_service = (
+                payload.service.strip() if payload.service is not None else existing["service"]
+            )
+            next_script_type = (
+                payload.script_type if payload.script_type is not None else existing["script_type"]
+            )
+            next_content = payload.content if payload.content is not None else existing["content"]
+            now = utc_now_iso()
+
+            conn.execute(
+                """
+                UPDATE project_files
+                SET path = ?, service = ?, script_type = ?, content = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (next_path, next_service, next_script_type, next_content, now, file_id),
+            )
             conn.execute("UPDATE projects SET updated_at = ? WHERE id = ?", (now, project_id))
             row = conn.execute("SELECT * FROM project_files WHERE id = ?", (file_id,)).fetchone()
             assert row is not None

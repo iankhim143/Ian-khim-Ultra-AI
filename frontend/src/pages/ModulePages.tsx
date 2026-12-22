@@ -1,107 +1,11 @@
-import { useState } from "react";
 import type { BackendStatusState } from "../hooks/useBackendStatus";
 import { useInferenceStatus } from "../hooks/useInferenceStatus";
 import { ModuleNotice } from "../components/ModuleNotice";
 
+export { EditorPage } from "./EditorPage";
 export { GameBuilderPage } from "./GameBuilderPage";
 export { KnowledgePage } from "./KnowledgePage";
 export { WorkspacePage } from "./WorkspacePage";
-
-const SAMPLE_SCRIPTS = [
-  {
-    path: "ServerScriptService/RoundService.server.luau",
-    service: "ServerScriptService",
-    code: `--!strict
--- Sample modular Roblox script preview (read-only until Phase 8)
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Remotes = ReplicatedStorage:WaitForChild("Remotes")
-local RoundStateEvent = Remotes:WaitForChild("RoundStateChanged") :: RemoteEvent
-
-local RoundService = {}
-
-function RoundService.BroadcastState(phaseName: string, secondsLeft: number)
-\tRoundStateEvent:FireAllClients({
-\t\tPhase = phaseName,
-\t\tRemaining = secondsLeft,
-\t})
-end
-
-Players.PlayerAdded:Connect(function(player: Player)
-\tRoundStateEvent:FireClient(player, { Phase = "Lobby", Remaining = 0 })
-end)
-
-return RoundService`,
-  },
-  {
-    path: "ReplicatedStorage/Shared/EconomyConfig.luau",
-    service: "ReplicatedStorage",
-    code: `--!strict
--- Shared immutable configuration ModuleScript
-export type CurrencyId = "Coins" | "Gems"
-
-local EconomyConfig = {
-\tStartingCoins = 100,
-\tMaxTransactionBatch = 50,
-\tRewards = {
-\t\tRoundWin = 50,
-\t\tParticipation = 15,
-\t},
-}
-
-return table.freeze(EconomyConfig)`,
-  },
-];
-
-export function EditorPage() {
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const current = SAMPLE_SCRIPTS[selectedIndex];
-
-  return (
-    <div className="page-stack">
-      <ModuleNotice
-        phase="Phase 8"
-        title="Code Viewer & Luau Editor"
-        summary="Interactive preview of the modular Roblox Explorer and Luau code pane. Below are read-only architectural samples; backend project_files persistence is live, and the interactive editor UI unlocks in Phase 8."
-        capabilities={[
-          "Roblox Service tree navigation",
-          "Typed Luau (--!strict) inspection with server/client placement clarity",
-          "Export-ready file saving (Phase 8)",
-        ]}
-        actionLabel="Save Script Changes"
-      />
-
-      <section className="editor-split">
-        <aside className="panel">
-          <h3 className="panel-title">Sample Explorer</h3>
-          <ul className="tree-list">
-            {SAMPLE_SCRIPTS.map((file, idx) => (
-              <li key={file.path}>
-                <button
-                  type="button"
-                  className={`tree-item ${idx === selectedIndex ? "tree-item--active" : ""}`}
-                  onClick={() => setSelectedIndex(idx)}
-                >
-                  <span className="tree-service">{file.service}</span>
-                  <span className="tree-path">{file.path.split("/").slice(1).join("/")}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </aside>
-
-        <article className="panel">
-          <div className="panel-head-row">
-            <h3 className="panel-title">{current.path}</h3>
-            <span className="phase-pill">Read-Only Sample</span>
-          </div>
-          <pre className="code-block">{current.code}</pre>
-        </article>
-      </section>
-    </div>
-  );
-}
 
 function formatBytes(bytes: number | null): string {
   if (!bytes || bytes <= 0) return "—";

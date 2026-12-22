@@ -69,6 +69,42 @@ export interface ProjectFileUpsertInput {
   content: string;
 }
 
+export interface ProjectFileUpdateInput {
+  path?: string;
+  service?: string;
+  script_type?: ScriptType;
+  content?: string;
+}
+
+export interface ProjectExportOptions {
+  include_memories?: boolean;
+  include_docs?: boolean;
+  save_copy?: boolean;
+}
+
+export interface ProjectExportPreviewPayload {
+  project_id: string;
+  project_name: string;
+  archive_name: string;
+  file_count: number;
+  luau_file_count: number;
+  memory_count: number;
+  total_content_bytes: number;
+  include_memories: boolean;
+  include_docs: boolean;
+  included_paths: string[];
+  naming_notes: string[];
+  rojo_project: Record<string, unknown>;
+  verification_status: "unverified_in_studio";
+  disclaimer: string;
+}
+
+export interface ProjectExportZipResult {
+  blob: Blob;
+  filename: string;
+  fileCount: number | null;
+}
+
 export type MemoryCategory = "architecture" | "mechanics" | "economy" | "security" | "constraint";
 
 export interface ProjectMemoryItem {
@@ -584,10 +620,80 @@ export const apiClient = {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
+  updateProjectFile: (
+    projectId: string,
+    fileId: string,
+    payload: ProjectFileUpdateInput
+  ) =>
+    requestJson<ProjectFileItem>(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/files/${encodeURIComponent(fileId)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }
+    ),
   deleteProjectFile: (projectId: string, fileId: string) =>
     requestJson<void>(`/api/v1/projects/${projectId}/files/${fileId}`, {
       method: "DELETE",
     }),
+  getProjectExportPreview: (
+    projectId: string,
+    options: Pick<ProjectExportOptions, "include_memories" | "include_docs"> = {},
+    signal?: AbortSignal
+  ) => {
+    const params = new URLSearchParams();
+    if (options.include_memories === false) params.set("include_memories", "false");
+    if (options.include_docs === false) params.set("include_docs", "false");
+    const qs = params.toString();
+    return requestJson<ProjectExportPreviewPayload>(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/export/preview${qs ? `?${qs}` : ""}`,
+      { signal }
+    );
+  },
+  downloadProjectExportZip: async (
+    projectId: string,
+    options: ProjectExportOptions = {},
+    signal?: AbortSignal
+  ): Promise<ProjectExportZipResult> => {
+    const params = new URLSearchParams();
+    if (options.include_memories === false) params.set("include_memories", "false");
+    if (options.include_docs === false) params.set("include_docs", "false");
+    if (options.save_copy === true) params.set("save_copy", "true");
+    const qs = params.toString();
+    const response = await fetch(
+      `${env.apiBaseUrl}/api/v1/projects/${encodeURIComponent(projectId)}/export${qs ? `?${qs}` : ""}`,
+      {
+        method: "GET",
+        headers: { Accept: "application/zip" },
+        signal,
+      }
+    );
+    if (!response.ok) {
+      let message = `Export failed (${response.status})`;
+      let code = `http_${response.status}`;
+      try {
+        const body = (await response.json()) as { error?: { message?: string; code?: string } };
+        if (body.error?.message) message = body.error.message;
+        if (body.error?.code) code = body.error.code;
+      } catch {
+        // Non-JSON error body.
+      }
+      throw new ApiClientError(message, response.status, code);
+    }
+
+    const headerName = response.headers.get("X-Export-Archive-Name");
+    const disposition = response.headers.get("Content-Disposition") ?? "";
+    const match = disposition.match(/filename="?([^";]+)"?/i);
+    const filename = headerName || match?.[1] || `project-${projectId.slice(0, 8)}.zip`;
+    const countHeader = response.headers.get("X-Export-File-Count");
+    const fileCount = countHeader !== null ? Number(countHeader) : null;
+    const blob = await response.blob();
+    return {
+      blob,
+      filename,
+      fileCount: Number.isFinite(fileCount) ? fileCount : null,
+    };
+  },
   listProjectMemories: (projectId: string, signal?: AbortSignal) =>
     requestJson<ProjectMemoryItem[]>(`/api/v1/projects/${projectId}/memories`, { signal }),
   createProjectMemory: (projectId: string, payload: ProjectMemoryCreateInput) =>

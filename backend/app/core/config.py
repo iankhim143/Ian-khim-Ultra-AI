@@ -22,7 +22,7 @@ class Settings(BaseSettings):
 
     app_name: str = "IANKHIM ULTRA"
     app_tagline: str = "Your Roblox Development Intelligence"
-    app_version: str = "0.7.0"
+    app_version: str = "0.8.0"
     environment: Literal["development", "production", "test"] = "development"
     deployment_mode: Literal["local", "server"] = "local"
 

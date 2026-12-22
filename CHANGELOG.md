@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.0-phase8] - 2026-12-22
+
+### Added
+- Added `PATCH /api/v1/projects/{project_id}/files/{file_id}` in `backend/app/services/project_service.py` and `api/v1/projects.py` supporting content updates, virtual path renaming, duplicate-path `409 file_path_conflict`, and path-traversal validation.
+- Added Rojo-compatible streaming ZIP exporter (`backend/app/services/export_service.py`) plus `GET /api/v1/projects/{project_id}/export/preview` and `GET /api/v1/projects/{project_id}/export` (`include_memories`, `include_docs`, `save_copy`). Generates valid `.zip` archives with `default.project.json`, `README.md`, `project-manifest.json` (SHA-256 checksums), optional `MEMORY.md`, `src/<Service>/...`, `docs/...`, Rojo naming hints, and `unverified_in_studio` headers/disclaimer.
+- Added `frontend/src/utils/robloxTree.ts` (virtual Roblox Explorer tree builder + browser download helper) and `frontend/src/components/LuauCodeHighlighter.tsx` (pure-React syntax highlighter for Luau, JSON, and Markdown).
+- Built live `frontend/src/pages/EditorPage.tsx` (collapsible Roblox Explorer tree, filter, `+ New File`, edit/rename/service/type controls, `Ctrl+S` save, revert/delete, Highlighted view, Phase 7 validation trigger, and ZIP export).
+- Upgraded `frontend/src/pages/ProjectsPage.tsx` with status filters, search, inline project edit, archive/restore toggle, two-step delete confirmation, category-filtered & inline-editable memories, `Open in Editor` navigation, and live Export Preview + ZIP Download.
+- Added `backend/tests/test_export_and_files.py`, `frontend/tests/EditorPage.test.tsx`, and expanded `frontend/tests/ProjectsPage.test.tsx` and `frontend/tests/apiClient.test.ts`.
+
+### Changed / Fixed
+- Added CORS `expose_headers` in `backend/app/main.py` for `Content-Disposition`, `X-Export-Archive-Name`, `X-Export-File-Count`, and `X-Verification-Status`.
+- Wired active project selection across `ProjectsPage` and `EditorPage` in `frontend/src/App.tsx`; updated `Code Viewer & Editor` nav status to `live`.
+- Updated `/api/v1/health` phase to `phase-8-project-export`, reconciled versions to `0.8.0`, collapsed `.editor-meta-grid` on mobile viewports, and updated `scripts/verify-foundation.ps1`.
+
+### Verified
+- `scripts/verify-foundation.ps1`: **103 passed, 0 failed, 0 skipped**.
+- Backend `pytest`: **68 passed, 1 warning** (6.79s); Frontend `vitest`: **8 files, 16/16 passed**; `tsc -b && vite build`: **passed**.
+
 ## [0.7.0-phase7] - 2026-12-22
 
 ### Added

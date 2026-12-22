@@ -1006,6 +1006,208 @@
   color: var(--text-primary);
 }
 
+/* Phase 8 Project Management, Export & Virtual Roblox Explorer */
+.export-box {
+  margin-top: 1rem;
+  padding: 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+
+.export-preview-panel {
+  margin-top: 0.75rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.explorer-tree,
+.explorer-branch {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.explorer-folder,
+.explorer-file {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.34rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.explorer-folder:hover,
+.explorer-file:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.explorer-file--active {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+  color: var(--text-primary);
+}
+
+.explorer-caret {
+  width: 0.85rem;
+  color: var(--text-muted);
+}
+
+.explorer-folder-name {
+  flex: 1;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.explorer-file-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.explorer-count {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.script-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.55rem;
+  padding: 0.08rem 0.3rem;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+}
+
+.script-badge--script {
+  color: #60a5fa;
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+.script-badge--localscript {
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+.script-badge--modulescript {
+  color: #a78bfa;
+  border-color: rgba(167, 139, 250, 0.35);
+}
+
+.script-badge--markdown {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+.script-badge--json {
+  color: #f472b6;
+  border-color: rgba(244, 114, 182, 0.35);
+}
+
+.editor-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 185px 150px;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.code-editor-textarea {
+  width: 100%;
+  min-height: 410px;
+  padding: 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  tab-size: 2;
+  resize: vertical;
+}
+
+.code-editor-textarea:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+
+.code-highlight-wrap {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.code-highlight-pre {
+  max-height: 520px;
+  overflow: auto;
+  padding: 0.65rem 0;
+}
+
+.code-line {
+  display: flex;
+  padding: 0 0.85rem 0 0;
+}
+
+.code-lineno {
+  min-width: 2.8rem;
+  padding-right: 0.75rem;
+  text-align: right;
+  user-select: none;
+  color: var(--text-muted);
+  opacity: 0.65;
+}
+
+.code-line-text {
+  white-space: pre;
+}
+
+.tok--keyword {
+  color: #c084fc;
+}
+
+.tok--builtin {
+  color: #60a5fa;
+}
+
+.tok--string {
+  color: #86efac;
+}
+
+.tok--number {
+  color: #fdba74;
+}
+
+.tok--comment {
+  color: #64748b;
+  font-style: italic;
+}
+
+.tok--directive {
+  color: #38bdf8;
+  font-weight: 600;
+}
+
 /* Responsive */
 @media (max-width: 900px) {
   .ide-shell {
@@ -1046,6 +1248,10 @@
   }
 
   .editor-split {
+    grid-template-columns: 1fr;
+  }
+
+  .editor-meta-grid {
     grid-template-columns: 1fr;
   }
 }

@@ -74,6 +74,12 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=[
+            "Content-Disposition",
+            "X-Export-Archive-Name",
+            "X-Export-File-Count",
+            "X-Verification-Status",
+        ],
     )
 
     register_exception_handlers(app)

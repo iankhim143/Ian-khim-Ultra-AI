@@ -12,7 +12,7 @@ def test_health_endpoint(client: TestClient) -> None:
     assert payload["status"] == "ok"
     assert payload["app_name"] == "IANKHIM ULTRA"
     assert payload["tagline"] == "Your Roblox Development Intelligence"
-    assert payload["phase"] == "phase-7-game-builder"
+    assert payload["phase"] == "phase-8-project-export"
 
 
 def test_system_info_masks_secrets_and_reports_db_ready(client: TestClient) -> None:

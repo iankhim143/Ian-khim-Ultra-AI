@@ -38,6 +38,13 @@ class ProjectFileUpsert(BaseModel):
     content: str = Field(default="", max_length=250_000)
 
 
+class ProjectFileUpdate(BaseModel):
+    path: str | None = Field(default=None, min_length=1, max_length=260)
+    service: str | None = Field(default=None, min_length=1, max_length=80)
+    script_type: ScriptType | None = None
+    content: str | None = Field(default=None, max_length=250_000)
+
+
 class ProjectFileResponse(BaseModel):
     id: str
     project_id: str
@@ -47,6 +54,23 @@ class ProjectFileResponse(BaseModel):
     content: str
     created_at: str
     updated_at: str
+
+
+class ProjectExportPreviewResponse(BaseModel):
+    project_id: str
+    project_name: str
+    archive_name: str
+    file_count: int
+    luau_file_count: int
+    memory_count: int
+    total_content_bytes: int
+    include_memories: bool
+    include_docs: bool
+    included_paths: list[str]
+    naming_notes: list[str]
+    rojo_project: dict[str, object]
+    verification_status: Literal["unverified_in_studio"] = "unverified_in_studio"
+    disclaimer: str
 
 
 class ProjectMemoryCreate(BaseModel):

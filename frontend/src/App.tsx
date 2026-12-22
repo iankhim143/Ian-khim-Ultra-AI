@@ -17,11 +17,17 @@ import { NAV_MODULES, type ModuleId } from "./types/navigation";
 
 export function App() {
   const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const backend = useBackendStatus();
 
   const currentModule =
     NAV_MODULES.find((mod) => mod.id === activeModule) ?? NAV_MODULES[0];
+
+  function handleOpenEditor(projectId: string) {
+    setActiveProjectId(projectId);
+    setActiveModule("editor");
+  }
 
   function renderActivePage() {
     switch (activeModule) {
@@ -32,9 +38,20 @@ export function App() {
       case "builder":
         return <GameBuilderPage />;
       case "projects":
-        return <ProjectsPage />;
+        return (
+          <ProjectsPage
+            selectedProjectId={activeProjectId}
+            onSelectProject={setActiveProjectId}
+            onOpenEditor={handleOpenEditor}
+          />
+        );
       case "editor":
-        return <EditorPage />;
+        return (
+          <EditorPage
+            selectedProjectId={activeProjectId}
+            onSelectProject={setActiveProjectId}
+          />
+        );
       case "knowledge":
         return <KnowledgePage />;
       case "models":

@@ -142,4 +142,57 @@ describe("apiClient", () => {
       { url: "http://127.0.0.1:8000/api/v1/builder/projects/p1/validate", method: "POST" },
     ]);
   });
+
+  it("supports Phase 8 file update, export preview, and ZIP download wrappers", async () => {
+    const calls: Array<{ url: string; method: string }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        calls.push({ url, method: init?.method ?? "GET" });
+        if (url.includes("/export/preview")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              project_id: "p1",
+              archive_name: "demo-p1.zip",
+              file_count: 1,
+            }),
+          };
+        }
+        if (url.includes("/export")) {
+          return {
+            ok: true,
+            status: 200,
+            headers: new Headers({
+              "Content-Disposition": 'attachment; filename="demo-p1.zip"',
+              "X-Export-Archive-Name": "demo-p1.zip",
+              "X-Export-File-Count": "1",
+            }),
+            blob: async () => new Blob(["PK"], { type: "application/zip" }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ id: "f1" }) };
+      })
+    );
+
+    await apiClient.updateProjectFile("p1", "f1", { content: "--!strict\nreturn {}\n" });
+    await apiClient.getProjectExportPreview("p1", { include_memories: false, include_docs: false });
+    const zip = await apiClient.downloadProjectExportZip("p1", { save_copy: true });
+
+    expect(zip.filename).toBe("demo-p1.zip");
+    expect(zip.fileCount).toBe(1);
+    expect(calls).toEqual([
+      { url: "http://127.0.0.1:8000/api/v1/projects/p1/files/f1", method: "PATCH" },
+      {
+        url: "http://127.0.0.1:8000/api/v1/projects/p1/export/preview?include_memories=false&include_docs=false",
+        method: "GET",
+      },
+      {
+        url: "http://127.0.0.1:8000/api/v1/projects/p1/export?save_copy=true",
+        method: "GET",
+      },
+    ]);
+  });
 });
