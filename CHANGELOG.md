@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.0-phase7] - 2026-12-22
+
+### Added
+- Implemented modular Roblox Game Builder backend (`backend/app/builder/`): `generator.py` (7 genre templates producing GDD, folder tree, Remote contracts, DataStore schema, strict `--!strict` Luau services/controllers, dependency map, remotes manifest JSON, and manual Studio testing checklist), `validator.py` (placement, `--!strict`, monolithic-script, deprecated API, security, dependency/cycle, and manifest checks), and `service.py` (local FTS5 `[KB-n]` citations, iterative non-destructive saving with `overwrite_existing`/`selected_paths`, seeded `project_memories`, and optional local AI enrichment with honest offline fallback).
+- Added Phase 7 REST endpoints (`backend/app/api/v1/builder.py`, `schemas/builder.py`): `GET /api/v1/builder/genres`, `POST /api/v1/builder/preview`, `POST /api/v1/builder/generate`, and `POST /api/v1/builder/projects/{project_id}/validate`.
+- Built interactive `frontend/src/pages/GameBuilderPage.tsx` with tabbed inspector (GDD & Loop, Files & Tree, Remotes & DataStore, Dependencies & Validation, Studio Checklist & Citations), iterative save controls, project validation trigger, and honest unverified-in-Studio badges.
+- Extended `frontend/src/services/apiClient.ts` with typed builder endpoints and added `backend/tests/test_builder.py` and `frontend/tests/GameBuilderPage.test.tsx`.
+
+### Changed / Fixed
+- Caught and fixed `GameBuilderService._maybe_enrich_with_local_ai()` to catch `(ProviderUnavailableError, ModelNotFoundError, ProviderTimeoutError, InferenceError)` explicitly since all inherit from `PlatformError` (ensuring offline AI enrichment falls back cleanly without HTTP 503).
+- Updated `EconomyService` in-memory mode (`include_datastore=False`) to emit `InitPlayer` and `PlayerRemoving` cleanup.
+- Updated `/api/v1/health` phase to `phase-7-game-builder`, reconciled versions to `0.7.0`, and updated `scripts/verify-foundation.ps1`.
+
+### Verified
+- `scripts/verify-foundation.ps1`: **97 passed, 0 failed, 0 skipped**.
+- Backend `pytest`: **63 passed, 1 warning** (5.04s); Frontend `vitest`: **7 files, 14/14 passed**; `tsc -b && vite build`: **passed**.
+
 ## [0.6.0-phase6] - 2026-12-22
 
 ### Added

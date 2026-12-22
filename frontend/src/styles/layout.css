@@ -984,6 +984,28 @@
   color: var(--accent-emerald);
 }
 
+/* Phase 7 Game Builder */
+.builder-toggles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.4rem 0.85rem;
+  margin-top: 0.25rem;
+}
+
+.builder-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.builder-tab--active {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+  color: var(--text-primary);
+}
+
 /* Responsive */
 @media (max-width: 900px) {
   .ide-shell {

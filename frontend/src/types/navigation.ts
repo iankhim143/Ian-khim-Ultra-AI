@@ -47,9 +47,9 @@ export const NAV_MODULES: NavModule[] = [
     id: "builder",
     label: "Game Builder",
     group: "Core",
-    description: "Multi-file Roblox game architecture, Luau scripts, Remotes, and DataStores.",
-    phaseLabel: "Phase 7",
-    status: "preview",
+    description: "Multi-file Roblox game architecture, Luau scripts, Remotes, DataStores & validation.",
+    phaseLabel: "Live",
+    status: "live",
   },
   {
     id: "projects",

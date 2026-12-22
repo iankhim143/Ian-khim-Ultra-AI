@@ -3,6 +3,7 @@ import type { BackendStatusState } from "../hooks/useBackendStatus";
 import { useInferenceStatus } from "../hooks/useInferenceStatus";
 import { ModuleNotice } from "../components/ModuleNotice";
 
+export { GameBuilderPage } from "./GameBuilderPage";
 export { KnowledgePage } from "./KnowledgePage";
 export { WorkspacePage } from "./WorkspacePage";
 
@@ -52,47 +53,6 @@ local EconomyConfig = {
 return table.freeze(EconomyConfig)`,
   },
 ];
-
-export function GameBuilderPage() {
-  return (
-    <div className="page-stack">
-      <ModuleNotice
-        phase="Phase 7"
-        title="Roblox Game Builder"
-        summary="Generates structured multi-script Roblox games instead of putting an entire game into one script. Produces a Game Design Document, service tree, modular Luau scripts, Remote contracts, DataStore layer, and a manual Roblox Studio testing checklist."
-        capabilities={[
-          "ServerScriptService / ReplicatedStorage / StarterPlayerScripts / StarterGui separation",
-          "Explicit RemoteEvent & RemoteFunction server-authoritative validation",
-          "DataStore session & retry pattern scaffolding",
-          "Studio-ready ZIP export (Phase 8)",
-        ]}
-        actionLabel="Generate Game Architecture"
-      />
-
-      <section className="panel">
-        <h3 className="panel-title">Target Output Folder Topology</h3>
-        <pre className="code-block">
-{`game-project/
-├── docs/
-│   ├── GAME_DESIGN.md
-│   └── STUDIO_TEST_CHECKLIST.md
-├── ReplicatedStorage/
-│   ├── Remotes/
-│   └── Shared/
-├── ServerScriptService/
-│   ├── Services/
-│   └── DataStore/
-├── ServerStorage/
-│   └── Templates/
-├── StarterPlayer/
-│   └── StarterPlayerScripts/
-└── StarterGui/
-    └── Controllers/`}
-        </pre>
-      </section>
-    </div>
-  );
-}
 
 export function EditorPage() {
   const [selectedIndex, setSelectedIndex] = useState(0);

@@ -21,7 +21,7 @@ def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
         app_name=settings.app_name,
         tagline=settings.app_tagline,
         version=settings.app_version,
-        phase="phase-6-modes",
+        phase="phase-7-game-builder",
         deployment_mode=settings.deployment_mode,
     )
 

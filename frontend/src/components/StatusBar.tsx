@@ -12,7 +12,7 @@ export function StatusBar({ backend }: StatusBarProps) {
       <div className="statusbar-group">
         <span>Your Roblox Development Intelligence</span>
         <span className="statusbar-sep">·</span>
-        <span>v{health?.version ?? "0.6.0"}</span>
+        <span>v{health?.version ?? "0.7.0"}</span>
         {systemInfo && (
           <>
             <span className="statusbar-sep">·</span>

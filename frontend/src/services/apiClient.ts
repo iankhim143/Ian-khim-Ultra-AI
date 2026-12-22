@@ -364,6 +364,154 @@ export interface StreamCallbacks {
   onError: (err: { code: string; message: string }) => void;
 }
 
+export type GameGenre = "obby" | "simulator" | "tycoon" | "rpg" | "arena" | "survival" | "custom";
+export type BuilderFileAction = "planned" | "created" | "updated" | "kept_existing";
+
+export interface GenreTemplatePayload {
+  id: GameGenre;
+  label: string;
+  description: string;
+  default_core_loop: string[];
+  default_features: string[];
+  recommended_players: number;
+}
+
+export interface GameBuildInput {
+  title: string;
+  genre: GameGenre;
+  core_concept: string;
+  target_players?: number;
+  progression_tiers?: number;
+  include_datastore?: boolean;
+  include_ui?: boolean;
+  include_npcs?: boolean;
+  monetization_enabled?: boolean;
+  features?: string[];
+  project_id?: string | null;
+  overwrite_existing?: boolean;
+  selected_paths?: string[] | null;
+  use_ai_enrichment?: boolean;
+}
+
+export interface RemoteSpecPayload {
+  name: string;
+  remote_type: "RemoteEvent" | "RemoteFunction" | "UnreliableRemoteEvent";
+  direction: "client_to_server" | "server_to_client" | "bidirectional";
+  payload_schema: string;
+  validation_rules: string[];
+  cooldown_seconds: number;
+}
+
+export interface DataStoreFieldPayload {
+  name: string;
+  luau_type: string;
+  default_value: string;
+  purpose: string;
+}
+
+export interface DataStoreSpecPayload {
+  enabled: boolean;
+  store_name: string;
+  schema_version: number;
+  retry_attempts: number;
+  autosave_seconds: number;
+  save_triggers: string[];
+  fields: DataStoreFieldPayload[];
+}
+
+export interface GameDesignDocPayload {
+  title: string;
+  genre: GameGenre;
+  core_concept: string;
+  target_players: number;
+  core_loop: string[];
+  mechanics: string[];
+  progression: string[];
+  economy: string[];
+  ui_map: string[];
+  multiplayer_notes: string[];
+  monetization_notes: string[];
+}
+
+export interface GeneratedFilePayload {
+  path: string;
+  service: string;
+  script_type: ScriptType;
+  role: string;
+  content: string;
+  line_count: number;
+  depends_on: string[];
+  verification_status: "generated_unverified";
+  action: BuilderFileAction;
+}
+
+export interface DependencyEdgePayload {
+  from_path: string;
+  to_path: string;
+  reason: string;
+}
+
+export interface ValidationIssuePayload {
+  severity: "error" | "warning";
+  code: string;
+  message: string;
+  path: string | null;
+}
+
+export interface ValidationReportPayload {
+  valid: boolean;
+  checks_run: string[];
+  error_count: number;
+  warning_count: number;
+  issues: ValidationIssuePayload[];
+}
+
+export interface AiEnrichmentPayload {
+  status: "not_requested" | "applied" | "unavailable";
+  provider: string | null;
+  model: string | null;
+  notes: string | null;
+  error_code: string | null;
+}
+
+export interface SaveSummaryPayload {
+  project_id: string;
+  project_name: string;
+  project_created: boolean;
+  files_created: number;
+  files_updated: number;
+  files_kept_existing: number;
+  memories_created: number;
+}
+
+export interface GameBuildBundlePayload {
+  title: string;
+  genre: GameGenre;
+  generation_mode: "deterministic_blueprint" | "deterministic_plus_local_ai";
+  verification_status: "generated_unverified";
+  disclaimer: string;
+  gdd: GameDesignDocPayload;
+  folder_tree: string[];
+  remotes: RemoteSpecPayload[];
+  datastore: DataStoreSpecPayload;
+  files: GeneratedFilePayload[];
+  dependencies: DependencyEdgePayload[];
+  validation: ValidationReportPayload;
+  studio_instructions: string[];
+  knowledge_citations: KnowledgeCitationPayload[];
+  ai_enrichment: AiEnrichmentPayload;
+  saved_summary: SaveSummaryPayload | null;
+}
+
+export interface ProjectValidationPayload {
+  project_id: string;
+  project_name: string;
+  file_count: number;
+  luau_file_count: number;
+  verification_status: "unverified_in_studio";
+  validation: ValidationReportPayload;
+}
+
 export class ApiClientError extends Error {
   readonly status: number;
   readonly code: string;
@@ -520,6 +668,25 @@ export const apiClient = {
     requestJson<InferenceStatusPayload>("/api/v1/inference/status", { signal }),
   listAiModes: (signal?: AbortSignal) =>
     requestJson<AiModesPayload>("/api/v1/inference/modes", { signal }),
+  listBuilderGenres: (signal?: AbortSignal) =>
+    requestJson<GenreTemplatePayload[]>("/api/v1/builder/genres", { signal }),
+  previewGameBuild: (payload: GameBuildInput, signal?: AbortSignal) =>
+    requestJson<GameBuildBundlePayload>("/api/v1/builder/preview", {
+      method: "POST",
+      body: JSON.stringify(payload),
+      signal,
+    }),
+  generateGameBuild: (payload: GameBuildInput, signal?: AbortSignal) =>
+    requestJson<GameBuildBundlePayload>("/api/v1/builder/generate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+      signal,
+    }),
+  validateProjectWorkspace: (projectId: string, signal?: AbortSignal) =>
+    requestJson<ProjectValidationPayload>(
+      `/api/v1/builder/projects/${encodeURIComponent(projectId)}/validate`,
+      { method: "POST", signal }
+    ),
   listHardwareProfiles: (signal?: AbortSignal) =>
     requestJson<HardwareProfilesPayload>("/api/v1/inference/profiles", { signal }),
   generateInference: (payload: GenerateInput, signal?: AbortSignal) =>

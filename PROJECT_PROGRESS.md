@@ -1,8 +1,8 @@
 # PROJECT PROGRESS — IANKHIM ULTRA
 
 **Last Updated:** 2026-12-22  
-**Current Phase:** Phase 6 — Specialized AI Modes (Verified)  
-**Overall Status:** Phases 1–6 complete and verified (**`verify-foundation.ps1`: 88 passed, 0 failed, 0 skipped**; **52/52 backend `pytest`**, **13/13 frontend `vitest`**, **`tsc -b && vite build` passed**). Live Ollama/llama.cpp inference awaits user approval and manual model installation.
+**Current Phase:** Phase 7 — Complete Roblox Game Builder (Verified)  
+**Overall Status:** Phases 1–7 complete and verified (**`verify-foundation.ps1`: 97 passed, 0 failed, 0 skipped**; **63/63 backend `pytest`**, **14/14 frontend `vitest`**, **`tsc -b && vite build` passed**). Live Ollama/llama.cpp inference awaits user approval and manual model installation.
 
 ---
 
@@ -108,16 +108,24 @@
 - [x] **Frontend AI Workspace Wiring (`apiClient.ts`, `WorkspacePage.tsx`, `navigation.ts`, `layout.css`):** Live mode spec loading (`listAiModes`), display of structured output sections / auto RAG domains / priority memory categories, optional Project Context selector & `[MEM-n]` memory toggle, and transcript rendering for RAG filter badges, `[KB-n]` docs, and `[MEM-n]` memory references.
 - [x] **Automated Tests:** Added `backend/tests/test_modes_orchestrator.py` (5 comprehensive suites including offline honesty) and updated `frontend/tests/WorkspacePage.test.tsx`, `apiClient.test.ts`, `App.test.tsx`, `test_knowledge.py`, `test_health.py`, and `test_security_and_hardening.py`.
 
+### Phase 7: Complete Roblox Game Builder (Completed — 2026-12-22)
+- [x] **Modular Blueprint & Strict Luau Generator (`backend/app/builder/generator.py`):** 7 genre templates (`obby`, `simulator`, `tycoon`, `rpg`, `arena`, `survival`, `custom`) generating structured multi-file Roblox projects (`ReplicatedStorage`, `ServerScriptService`, `ServerStorage`, `StarterPlayer/StarterPlayerScripts`, `StarterGui`, `docs/`), including GDD, core loop, progression tiers, economy config, RemoteRegistry, SecurityService, DataService (`UpdateAsync` + retries + `BindToClose`), EconomyService (with clean in-memory fallback), ProgressionService, GameplayService, optional NpcService (`PathfindingService`), deterministic `Main.server.luau` bootstrap, client controllers, HUDController, dependency map, remotes manifest JSON, and manual Studio testing checklist. Zero monolithic scripts; all code explicitly labeled `generated_unverified`.
+- [x] **Consistency Validator (`backend/app/builder/validator.py`):** Checks normalized path uniqueness, allowed Roblox services, server/client placement boundaries, `--!strict` pragma, monolithic script line count (>250 lines), deprecated `wait`/`spawn`/`delay`, `InvokeClient`, `SetAsync`, client/shared `DataStoreService`, missing/circular dependencies, and `RemoteRegistry` coverage. Supports both generated bundles and saved SQLite `project_files`.
+- [x] **Iterative Save, RAG Citations & Optional AI Enrichment (`backend/app/builder/service.py`):** Retrieves `[KB-n]` citations from the local SQLite FTS5 Knowledge Engine, supports iterative non-destructive saves (`overwrite_existing=False` preserves customized files; `selected_paths` regenerates targeted files only), seeds architectural/security/economy `project_memories` for Phase 6 modes, and offers optional local AI enrichment via `InferenceService` (honestly reports `unavailable` when offline without failing deterministic generation).
+- [x] **REST API (`backend/app/api/v1/builder.py`, `schemas/builder.py`, `health.py`):** Added `GET /api/v1/builder/genres`, `POST /api/v1/builder/preview`, `POST /api/v1/builder/generate`, and `POST /api/v1/builder/projects/{project_id}/validate`. Updated `/api/v1/health` phase to `phase-7-game-builder` and version to `0.7.0`.
+- [x] **Interactive Game Builder UI (`frontend/src/pages/GameBuilderPage.tsx`, `apiClient.ts`, `navigation.ts`, `layout.css`):** Full builder form with genre templates, optional toggles, iterative safe-save mode, target project selector, live validation button, tabbed inspector (GDD & Loop, Files & Tree, Remotes & DataStore, Dependencies & Validation, Studio Checklist & Citations), and honest unverified-in-Studio badges.
+- [x] **Automated Tests:** Added `backend/tests/test_builder.py` (11 test cases across all 7 genres, validator failure detection, iterative updates, selective regeneration, offline AI honesty, and online AI mock enrichment) and `frontend/tests/GameBuilderPage.test.tsx`.
+
 ---
 
 ## 3. Verification & Test Status (2026-12-22)
 
 | Check | Status | Notes |
 |---|---|---|
-| `scripts/verify-foundation.ps1` | **Passed (88 passed, 0 failed, 0 skipped)** | Structural checks + `backend/.venv` `pytest` + `vitest` + `tsc -b && vite build` |
-| Backend `pytest` (`backend/.venv`) | **Passed (52 passed, 1 warning)** | Includes Phase 1–6 + hardening/security tests (4.61s). 1 benign `StarletteDeprecationWarning`. |
-| Frontend `vitest` (`npm.cmd test`) | **Passed (6 files, 13/13 tests)** | Includes Phase 6 mode specs, project memory toggle, RAG/memory citation badges |
-| Frontend `tsc -b && vite build` | **Passed** | Built cleanly (`dist/assets/index-B6-m7Rth.js` 203.89 kB / 61.77 kB gzip) |
+| `scripts/verify-foundation.ps1` | **Passed (97 passed, 0 failed, 0 skipped)** | Structural checks + `backend/.venv` `pytest` + `vitest` + `tsc -b && vite build` |
+| Backend `pytest` (`backend/.venv`) | **Passed (63 passed, 1 warning)** | Includes Phase 1–7 + hardening/security tests (5.04s). 1 benign `StarletteDeprecationWarning`. |
+| Frontend `vitest` (`npm.cmd test`) | **Passed (7 files, 14/14 tests)** | Includes `GameBuilderPage.test.tsx` and builder API client tests |
+| Frontend `tsc -b && vite build` | **Passed** | Built cleanly (`dist/assets/index-CY6pS_Qw.js` 218.60 kB / 64.85 kB gzip) |
 | Secret & generated-file scan | **Passed** | Zero secret patterns or forbidden artifacts |
 
 ---
@@ -125,13 +133,14 @@
 ## 4. Known Issues & Remaining Items (2026-12-22)
 
 1. **No AI Runtime / Model Installed Yet:** Ollama, `llama-server`, and `.gguf` models are not installed on this PC. Live generation awaits user approval & manual installation.
-2. **`llama.cpp` Runtime Execution:** `LlamaCppProvider` discovers local `.gguf` files read-only; live `llama-server` generation arrives in Phase 9.
-3. **Split Python 3.15.3 Host Install:** Benign prefix warning inside `backend/.venv`; `python` on PATH still hits WindowsApps stub (worked around cleanly in `verify-foundation.ps1`).
-4. **Minor Documentation Drift:** `README.md` still summarizes Phase 1 quickstart.
-5. **Phase 7–12 Capabilities (Planned):** Complete Roblox Game Builder (Phase 7), Explorer/Editor & ZIP export (Phase 8), live `llama.cpp` execution (Phase 9), Studio Bridge (Phase 10), Profiling/E2E (Phase 11), Deployment (Phase 12).
+2. **Generated Luau Scripts Unverified in Studio:** All Game Builder output is explicitly tagged `generated_unverified`; direct Roblox Studio sync arrives in Phase 10.
+3. **`llama.cpp` Runtime Execution:** `LlamaCppProvider` discovers local `.gguf` files read-only; live `llama-server` generation arrives in Phase 9.
+4. **Split Python 3.15.3 Host Install:** Benign prefix warning inside `backend/.venv`; `python` on PATH still hits WindowsApps stub (worked around cleanly in `verify-foundation.ps1`).
+5. **Minor Documentation Drift:** `README.md` still summarizes Phase 1 quickstart.
+6. **Phase 8–12 Capabilities (Planned):** Explorer/Editor & ZIP export (Phase 8), Model Management & live `llama.cpp` execution (Phase 9), Studio Bridge (Phase 10), Profiling/E2E (Phase 11), Deployment (Phase 12).
 
 ---
 
 ## 5. Next Priority
 
-Proceed to **Phase 7: Complete Roblox Game Builder** (structured multi-file game generation producing GDD, service tree, Luau scripts, Remote contracts, DataStore layer, and Studio testing checklist), or optionally install a compact local model for an end-to-end live Ollama smoke test once approved.
+Proceed to **Phase 8: Project Management & Export** (virtual Roblox Explorer tree, multi-file Luau code viewer/editor wired to `project_files`, and valid `.zip` export with `default.project.json`).

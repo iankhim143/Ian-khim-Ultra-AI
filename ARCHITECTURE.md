@@ -1,7 +1,7 @@
 # ARCHITECTURE — IANKHIM ULTRA
 
 > **Tagline:** *Your Roblox Development Intelligence*  
-> **Version:** 0.6.0-phase6 (Phases 1–6 implemented and verified; live inference awaits local model install)  
+> **Version:** 0.7.0-phase7 (Phases 1–7 implemented and verified; live inference awaits local model install)  
 > **Last Updated:** 2026-12-22
 
 ---
@@ -118,17 +118,22 @@ Ian-khim-Ultra-AI-main/
 │   │   ├── api/v1/
 │   │   │   ├── router.py           # API v1 router registry
 │   │   │   ├── health.py           # /health & /system/info
+│   │   │   ├── builder.py          # Phase 7: /genres, /preview, /generate, /projects/{id}/validate
 │   │   │   ├── inference.py        # /status, /models, /profiles, /modes, /generate, /stream (RAG)
 │   │   │   ├── knowledge.py        # /stats, /documents, /search, /reindex (SQLite FTS5)
 │   │   │   ├── projects.py         # Projects, files, memories CRUD
 │   │   │   ├── conversations.py    # Conversations & messages CRUD
 │   │   │   └── settings.py         # Non-secret SQLite settings CRUD
+│   │   ├── builder/                # Phase 7: modular Roblox Game Builder
+│   │   │   ├── generator.py        # 7 genre blueprints & strict Luau file generator
+│   │   │   ├── validator.py        # Placement, strict, security & cycle validator
+│   │   │   └── service.py          # RAG citations, optional AI, iterative workspace save
 │   │   ├── knowledge/              # Phase 5: local SQLite FTS5 RAG engine
 │   │   │   ├── chunker.py          # Stdlib frontmatter parser & heading-aware chunker
 │   │   │   ├── query.py            # Syntax-safe FTS5 query sanitizer
 │   │   │   └── service.py          # Incremental SHA-256 indexer, BM25 search, citations
 │   │   ├── core/
-│   │   │   ├── config.py           # Typed pydantic-settings config (v0.6.0)
+│   │   │   ├── config.py           # Typed pydantic-settings config (v0.7.0)
 │   │   │   ├── exceptions.py       # Structured API error handling
 │   │   │   ├── logging.py          # Console + rotating file logs
 │   │   │   ├── security.py         # Constant-time SERVER_ACCESS_TOKEN middleware
@@ -137,9 +142,9 @@ Ian-khim-Ultra-AI-main/
 │   │   │   ├── connection.py       # DatabaseManager (SQLite WAL + FK)
 │   │   │   ├── dependencies.py     # FastAPI get_db dependency
 │   │   │   └── migrations.py       # Versioned migrations 001 (core) & 002 (FTS5 KB)
-│   │   ├── schemas/                # health, inference, knowledge, projects, conversations, settings
+│   │   ├── schemas/                # health, builder, inference, knowledge, projects, conversations, settings
 │   │   └── services/               # common, project, conversation, settings
-│   └── tests/                      # conftest + 8 unit/API/DB/RAG/mode test modules
+│   └── tests/                      # conftest + 9 unit/API/DB/RAG/mode/builder test modules
 ├── frontend/
 │   ├── .env.example
 │   ├── index.html
@@ -159,9 +164,9 @@ Ian-khim-Ultra-AI-main/
 │   │   ├── services/apiClient.ts
 │   │   ├── types/navigation.ts
 │   │   ├── components/             # Icons, ModuleNotice, Sidebar, StatusBar, TopBar
-│   │   ├── pages/                  # DashboardPage, KnowledgePage, ModulePages, WorkspacePage, ProjectsPage, SettingsPage
+│   │   ├── pages/                  # DashboardPage, GameBuilderPage, KnowledgePage, ModulePages, WorkspacePage, ProjectsPage, SettingsPage
 │   │   └── styles/                 # tokens.css, layout.css
-│   └── tests/                      # setup, env, apiClient, App, KnowledgePage, ProjectsPage, WorkspacePage
+│   └── tests/                      # setup, env, apiClient, App, GameBuilderPage, KnowledgePage, ProjectsPage, WorkspacePage
 ├── knowledge/                      # 11 curated Roblox/Luau Markdown docs (Phase 5 corpus)
 │   └── README.md
 └── scripts/

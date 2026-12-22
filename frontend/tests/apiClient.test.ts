@@ -124,6 +124,10 @@ describe("apiClient", () => {
     await apiClient.searchKnowledge({ query: "UpdateAsync", domain: "datastore", limit: 3 });
     await apiClient.reindexKnowledge(true);
     await apiClient.listAiModes();
+    await apiClient.listBuilderGenres();
+    await apiClient.previewGameBuild({ title: "Demo", genre: "obby", core_concept: "Test obby" });
+    await apiClient.generateGameBuild({ title: "Demo", genre: "obby", core_concept: "Test obby" });
+    await apiClient.validateProjectWorkspace("p1");
 
     expect(calls).toEqual([
       { url: "http://127.0.0.1:8000/api/v1/knowledge/stats", method: "GET" },
@@ -132,6 +136,10 @@ describe("apiClient", () => {
       { url: "http://127.0.0.1:8000/api/v1/knowledge/search", method: "POST" },
       { url: "http://127.0.0.1:8000/api/v1/knowledge/reindex", method: "POST" },
       { url: "http://127.0.0.1:8000/api/v1/inference/modes", method: "GET" },
+      { url: "http://127.0.0.1:8000/api/v1/builder/genres", method: "GET" },
+      { url: "http://127.0.0.1:8000/api/v1/builder/preview", method: "POST" },
+      { url: "http://127.0.0.1:8000/api/v1/builder/generate", method: "POST" },
+      { url: "http://127.0.0.1:8000/api/v1/builder/projects/p1/validate", method: "POST" },
     ]);
   });
 });
