@@ -33,7 +33,7 @@ function Assert-Check {
     }
 }
 
-Write-Host "=== IANKHIM ULTRA - Foundation & Phase 5 Verification ===" -ForegroundColor Cyan
+Write-Host "=== IANKHIM ULTRA - Foundation & Phase 6 Verification ===" -ForegroundColor Cyan
 Write-Host "Workspace: $Root"
 
 $requiredFiles = @(
@@ -64,6 +64,8 @@ $requiredFiles = @(
     "backend/app/knowledge/chunker.py",
     "backend/app/knowledge/query.py",
     "backend/app/knowledge/service.py",
+    "backend/app/ai/modes.py",
+    "backend/app/ai/orchestrator.py",
     "backend/app/schemas/health.py",
     "backend/app/schemas/projects.py",
     "backend/app/schemas/conversations.py",
@@ -80,6 +82,7 @@ $requiredFiles = @(
     "backend/tests/test_projects_api.py",
     "backend/tests/test_conversations_settings_api.py",
     "backend/tests/test_knowledge.py",
+    "backend/tests/test_modes_orchestrator.py",
     "frontend/.env.example",
     "frontend/package.json",
     "frontend/tsconfig.json",

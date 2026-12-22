@@ -123,6 +123,7 @@ describe("apiClient", () => {
     await apiClient.getKnowledgeDocument("doc-1");
     await apiClient.searchKnowledge({ query: "UpdateAsync", domain: "datastore", limit: 3 });
     await apiClient.reindexKnowledge(true);
+    await apiClient.listAiModes();
 
     expect(calls).toEqual([
       { url: "http://127.0.0.1:8000/api/v1/knowledge/stats", method: "GET" },
@@ -130,6 +131,7 @@ describe("apiClient", () => {
       { url: "http://127.0.0.1:8000/api/v1/knowledge/documents/doc-1", method: "GET" },
       { url: "http://127.0.0.1:8000/api/v1/knowledge/search", method: "POST" },
       { url: "http://127.0.0.1:8000/api/v1/knowledge/reindex", method: "POST" },
+      { url: "http://127.0.0.1:8000/api/v1/inference/modes", method: "GET" },
     ]);
   });
 });

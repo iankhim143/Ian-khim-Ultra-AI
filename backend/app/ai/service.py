@@ -11,7 +11,8 @@ from app.ai.hardware import (
     detect_host_memory_gb,
     get_hardware_profile,
 )
-from app.ai.modes import AI_MODE_REGISTRY, get_ai_mode
+from app.ai.modes import AI_MODE_REGISTRY
+from app.ai.orchestrator import ModeOrchestrator, OrchestratedPrompt
 from app.ai.registry import create_inference_provider
 from app.ai.types import (
     ChatMessage,
@@ -24,7 +25,6 @@ from app.ai.types import (
 from app.core.config import Settings
 from app.core.exceptions import ValidationDomainError
 from app.db.connection import DatabaseManager
-from app.knowledge.service import KnowledgeCitation, KnowledgeService
 from app.schemas.conversations import MessageCreate
 from app.services.conversation_service import ConversationService
 from app.services.settings_service import SettingsService
@@ -200,13 +200,6 @@ class InferenceService:
     def list_modes():
         return list(AI_MODE_REGISTRY.values())
 
-    def _rag_char_budget(self, cfg: EffectiveInferenceConfig) -> int:
-        if cfg.hardware_profile.id == "low_ram_cpu" or cfg.context_length <= 2048:
-            return 1200
-        if cfg.hardware_profile.id == "legacy_cpu" or cfg.context_length <= 4096:
-            return 2000
-        return 3000
-
     def _build_messages_and_options(
         self,
         cfg: EffectiveInferenceConfig,
@@ -214,23 +207,28 @@ class InferenceService:
         mode_id: str | None,
         prompt: str | None,
         messages: list[ChatMessage] | None,
+        project_id: str | None,
         conversation_id: str | None,
         model: str | None,
         temperature: float | None,
         max_tokens: int | None,
+        use_memory: bool = True,
         use_rag: bool = True,
-        rag_top_k: int = 3,
+        rag_top_k: int | None = None,
         rag_domain: str | None = None,
-    ) -> tuple[list[ChatMessage], InferenceOptions, str, list[KnowledgeCitation]]:
-        mode = get_ai_mode(mode_id)
+        rag_domains: list[str] | None = None,
+    ) -> tuple[OrchestratedPrompt, InferenceOptions]:
         chosen_model = (model or "").strip() or cfg.default_model
         if not chosen_model:
             raise ValidationDomainError("No model name is configured.")
 
+        effective_project_id = (project_id or "").strip() or None
         history_messages: list[ChatMessage] = []
         if conversation_id:
             conv_svc = ConversationService(self.db)
             detail = conv_svc.get_conversation(conversation_id)
+            if effective_project_id is None and detail.project_id:
+                effective_project_id = detail.project_id
             for msg in detail.messages:
                 if msg.role in ("user", "assistant"):
                     history_messages.append(ChatMessage(role=msg.role, content=msg.content))
@@ -245,29 +243,20 @@ class InferenceService:
         else:
             raise ValidationDomainError("Provide a non-empty prompt or messages list.")
 
-        system_prompt = mode.system_prompt
-        citations: list[KnowledgeCitation] = []
-        if use_rag and self.db.is_ready:
-            latest_user = next(
-                (m.content for m in reversed(input_messages) if m.role == "user" and m.content.strip()),
-                "",
-            )
-            if latest_user:
-                rag = KnowledgeService(self.db, self.settings.knowledge_dir).build_rag_context(
-                    latest_user,
-                    domain=rag_domain,
-                    limit=rag_top_k,
-                    max_chars=self._rag_char_budget(cfg),
-                )
-                if rag.prompt_block:
-                    system_prompt = f"{system_prompt}\n\n{rag.prompt_block}"
-                    citations = rag.citations
-
-        assembled: list[ChatMessage] = [
-            ChatMessage(role="system", content=system_prompt),
-            *history_messages,
-            *input_messages,
-        ]
+        orchestrator = ModeOrchestrator(self.db, self.settings.knowledge_dir)
+        orchestrated = orchestrator.assemble(
+            mode_id=mode_id,
+            input_messages=input_messages,
+            history_messages=history_messages,
+            profile_id=cfg.hardware_profile.id,
+            context_length=cfg.context_length,
+            project_id=effective_project_id,
+            use_memory=use_memory,
+            use_rag=use_rag,
+            rag_top_k=rag_top_k,
+            rag_domain=rag_domain,
+            rag_domains=rag_domains,
+        )
 
         # Ensure safe upper caps defined by active hardware profile.
         effective_max_tokens = min(
@@ -275,7 +264,7 @@ class InferenceService:
             cfg.hardware_profile.max_output_tokens,
         )
         effective_temp = (
-            temperature if temperature is not None else mode.default_temperature
+            temperature if temperature is not None else orchestrated.mode.default_temperature
         )
 
         options = InferenceOptions(
@@ -288,7 +277,7 @@ class InferenceService:
             timeout_seconds=cfg.timeout_seconds,
             keep_alive=cfg.keep_alive,
         )
-        return assembled, options, mode.id, citations
+        return orchestrated, options
 
     async def generate(
         self,
@@ -296,31 +285,37 @@ class InferenceService:
         mode_id: str | None,
         prompt: str | None,
         messages: list[ChatMessage] | None,
+        project_id: str | None = None,
         conversation_id: str | None,
         model: str | None,
         temperature: float | None,
         max_tokens: int | None,
+        use_memory: bool = True,
         use_rag: bool = True,
-        rag_top_k: int = 3,
+        rag_top_k: int | None = None,
         rag_domain: str | None = None,
-    ) -> tuple[InferenceResponse, list[KnowledgeCitation]]:
+        rag_domains: list[str] | None = None,
+    ) -> tuple[InferenceResponse, OrchestratedPrompt]:
         cfg = self.resolve_config()
-        assembled, options, _, citations = self._build_messages_and_options(
+        orchestrated, options = self._build_messages_and_options(
             cfg,
             mode_id=mode_id,
             prompt=prompt,
             messages=messages,
+            project_id=project_id,
             conversation_id=conversation_id,
             model=model,
             temperature=temperature,
             max_tokens=max_tokens,
+            use_memory=use_memory,
             use_rag=use_rag,
             rag_top_k=rag_top_k,
             rag_domain=rag_domain,
+            rag_domains=rag_domains,
         )
 
         provider = self._get_provider(cfg)
-        result = await provider.generate(assembled, options)
+        result = await provider.generate(orchestrated.messages, options)
 
         if conversation_id:
             conv_svc = ConversationService(self.db)
@@ -341,7 +336,7 @@ class InferenceService:
                     ),
                 )
 
-        return result, citations
+        return result, orchestrated
 
     async def stream(
         self,
@@ -349,34 +344,40 @@ class InferenceService:
         mode_id: str | None,
         prompt: str | None,
         messages: list[ChatMessage] | None,
+        project_id: str | None = None,
         conversation_id: str | None,
         model: str | None,
         temperature: float | None,
         max_tokens: int | None,
+        use_memory: bool = True,
         use_rag: bool = True,
-        rag_top_k: int = 3,
+        rag_top_k: int | None = None,
         rag_domain: str | None = None,
-    ) -> tuple[InferenceOptions, str, list[KnowledgeCitation], AsyncIterator[StreamChunk]]:
+        rag_domains: list[str] | None = None,
+    ) -> tuple[InferenceOptions, OrchestratedPrompt, AsyncIterator[StreamChunk]]:
         cfg = self.resolve_config()
-        assembled, options, active_mode_id, citations = self._build_messages_and_options(
+        orchestrated, options = self._build_messages_and_options(
             cfg,
             mode_id=mode_id,
             prompt=prompt,
             messages=messages,
+            project_id=project_id,
             conversation_id=conversation_id,
             model=model,
             temperature=temperature,
             max_tokens=max_tokens,
+            use_memory=use_memory,
             use_rag=use_rag,
             rag_top_k=rag_top_k,
             rag_domain=rag_domain,
+            rag_domains=rag_domains,
         )
         provider = self._get_provider(cfg)
 
         async def _iter_and_persist() -> AsyncIterator[StreamChunk]:
             collected: list[str] = []
             had_error = False
-            async for chunk in provider.stream(assembled, options):
+            async for chunk in provider.stream(orchestrated.messages, options):
                 if chunk.delta:
                     collected.append(chunk.delta)
                 if chunk.error_code:
@@ -403,4 +404,4 @@ class InferenceService:
                         ),
                     )
 
-        return options, active_mode_id, citations, _iter_and_persist()
+        return options, orchestrated, _iter_and_persist()

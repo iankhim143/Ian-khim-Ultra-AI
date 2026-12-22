@@ -952,6 +952,38 @@
   border-top: 1px solid var(--border-subtle);
 }
 
+/* Phase 6 Specialized AI Mode Specs & Memory Citations */
+.mode-spec-panel {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.mode-spec-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.mode-section-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.phase-pill--memory {
+  border-color: rgba(16, 185, 129, 0.35);
+  background: var(--accent-emerald-soft);
+  color: var(--accent-emerald);
+}
+
 /* Responsive */
 @media (max-width: 900px) {
   .ide-shell {

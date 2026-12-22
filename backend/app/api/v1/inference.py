@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 
 from app.ai.hardware import HardwareProfile
+from app.ai.orchestrator import MemoryReference
 from app.ai.service import InferenceService
 from app.ai.types import ChatMessage, ModelInfo
 from app.core.config import Settings, get_settings
@@ -22,6 +23,7 @@ from app.schemas.inference import (
     HardwareProfilesResponse,
     HostMemoryResponse,
     InferenceStatusResponse,
+    MemoryReferenceResponse,
     ModelInfoResponse,
     ModelsListResponse,
 )
@@ -134,6 +136,10 @@ def list_ai_modes(
                 focus=m.focus,
                 outputs=m.outputs,
                 default_temperature=m.default_temperature,
+                rag_domains=list(m.rag_domains),
+                preferred_memory_categories=list(m.preferred_memory_categories),
+                output_sections=list(m.output_sections),
+                rag_top_k_default=m.rag_top_k_default,
             )
             for m in svc.list_modes()
         ]
@@ -153,6 +159,17 @@ def _to_citation_schema(citation: KnowledgeCitation) -> KnowledgeCitationRespons
     )
 
 
+def _to_memory_schema(ref: MemoryReference) -> MemoryReferenceResponse:
+    return MemoryReferenceResponse(
+        ref_id=ref.ref_id,
+        memory_id=ref.memory_id,
+        project_id=ref.project_id,
+        category=ref.category,
+        title=ref.title,
+        relevance_score=ref.relevance_score,
+    )
+
+
 @router.post("/generate", response_model=GenerateResponse)
 async def generate_completion(
     payload: GenerateRequest,
@@ -163,29 +180,36 @@ async def generate_completion(
         if payload.messages
         else None
     )
-    result, citations = await svc.generate(
+    result, orchestrated = await svc.generate(
         mode_id=payload.mode,
         prompt=payload.prompt,
         messages=messages,
+        project_id=payload.project_id,
         conversation_id=payload.conversation_id,
         model=payload.model,
         temperature=payload.temperature,
         max_tokens=payload.max_tokens,
+        use_memory=payload.use_memory,
         use_rag=payload.use_rag,
         rag_top_k=payload.rag_top_k,
         rag_domain=payload.rag_domain,
+        rag_domains=payload.rag_domains,
     )
     return GenerateResponse(
         content=result.content,
         model=result.model,
         provider=result.provider,
         mode=payload.mode,
+        project_id=orchestrated.project_id,
         done_reason=result.done_reason,
         prompt_tokens=result.prompt_tokens,
         completion_tokens=result.completion_tokens,
         duration_ms=result.duration_ms,
         verified=result.verified,
-        citations=[_to_citation_schema(c) for c in citations],
+        rag_domains_used=orchestrated.rag_domains_used,
+        rag_filter_source=orchestrated.rag_filter_source,
+        citations=[_to_citation_schema(c) for c in orchestrated.citations],
+        memories_used=[_to_memory_schema(m) for m in orchestrated.memories_used],
     )
 
 
@@ -199,17 +223,20 @@ async def stream_completion(
         if payload.messages
         else None
     )
-    options, active_mode, citations, chunk_iter = await svc.stream(
+    options, orchestrated, chunk_iter = await svc.stream(
         mode_id=payload.mode,
         prompt=payload.prompt,
         messages=messages,
+        project_id=payload.project_id,
         conversation_id=payload.conversation_id,
         model=payload.model,
         temperature=payload.temperature,
         max_tokens=payload.max_tokens,
+        use_memory=payload.use_memory,
         use_rag=payload.use_rag,
         rag_top_k=payload.rag_top_k,
         rag_domain=payload.rag_domain,
+        rag_domains=payload.rag_domains,
     )
 
     async def event_stream() -> AsyncIterator[str]:
@@ -217,11 +244,17 @@ async def stream_completion(
             "meta",
             {
                 "model": options.model,
-                "mode": active_mode,
+                "mode": orchestrated.mode.id,
+                "project_id": orchestrated.project_id,
                 "context_length": options.context_length,
                 "max_tokens": options.max_tokens,
                 "verified": False,
-                "citations": [_to_citation_schema(c).model_dump() for c in citations],
+                "rag_domains_used": orchestrated.rag_domains_used,
+                "rag_filter_source": orchestrated.rag_filter_source,
+                "citations": [_to_citation_schema(c).model_dump() for c in orchestrated.citations],
+                "memories_used": [
+                    _to_memory_schema(m).model_dump() for m in orchestrated.memories_used
+                ],
             },
         )
         async for chunk in chunk_iter:

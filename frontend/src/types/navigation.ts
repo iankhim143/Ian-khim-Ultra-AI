@@ -39,7 +39,7 @@ export const NAV_MODULES: NavModule[] = [
     id: "workspace",
     label: "AI Workspace",
     group: "Core",
-    description: "8 specialized Roblox AI modes with local Ollama inference & FTS5 RAG citations.",
+    description: "8 specialized Roblox mode orchestrators with auto RAG filtering & project memory.",
     phaseLabel: "Live",
     status: "live",
   },

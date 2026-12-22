@@ -286,17 +286,47 @@ export interface KnowledgeReindexPayload {
   duration_ms: number;
 }
 
+export interface AiModeSpecPayload {
+  id: AiMode;
+  name: string;
+  focus: string;
+  outputs: string;
+  default_temperature: number;
+  rag_domains: string[];
+  preferred_memory_categories: string[];
+  output_sections: string[];
+  rag_top_k_default: number;
+}
+
+export interface AiModesPayload {
+  modes: AiModeSpecPayload[];
+}
+
+export interface MemoryReferencePayload {
+  ref_id: string;
+  memory_id: string;
+  project_id: string;
+  category: string;
+  title: string;
+  relevance_score: number;
+}
+
+export type RagFilterSource = "explicit" | "mode" | "all" | "disabled";
+
 export interface GenerateInput {
   prompt?: string;
   messages?: Array<{ role: "user" | "assistant" | "system"; content: string }>;
   mode: string;
   model?: string;
+  project_id?: string | null;
   conversation_id?: string | null;
   temperature?: number;
   max_tokens?: number;
+  use_memory?: boolean;
   use_rag?: boolean;
   rag_top_k?: number;
   rag_domain?: string | null;
+  rag_domains?: string[];
 }
 
 export interface GeneratePayload {
@@ -304,12 +334,16 @@ export interface GeneratePayload {
   model: string;
   provider: string;
   mode: string;
+  project_id: string | null;
   done_reason: string | null;
   prompt_tokens: number | null;
   completion_tokens: number | null;
   duration_ms: number | null;
   verified: boolean;
+  rag_domains_used: string[];
+  rag_filter_source: RagFilterSource;
   citations: KnowledgeCitationPayload[];
+  memories_used: MemoryReferencePayload[];
   disclaimer: string;
 }
 
@@ -317,9 +351,13 @@ export interface StreamCallbacks {
   onMeta?: (meta: {
     model: string;
     mode: string;
+    project_id?: string | null;
     context_length: number;
     max_tokens: number;
+    rag_domains_used?: string[];
+    rag_filter_source?: RagFilterSource;
     citations?: KnowledgeCitationPayload[];
+    memories_used?: MemoryReferencePayload[];
   }) => void;
   onToken: (delta: string) => void;
   onDone?: (meta: { model: string; provider: string; completion_tokens: number | null; done_reason: string | null }) => void;
@@ -480,6 +518,8 @@ export const apiClient = {
     }),
   getInferenceStatus: (signal?: AbortSignal) =>
     requestJson<InferenceStatusPayload>("/api/v1/inference/status", { signal }),
+  listAiModes: (signal?: AbortSignal) =>
+    requestJson<AiModesPayload>("/api/v1/inference/modes", { signal }),
   listHardwareProfiles: (signal?: AbortSignal) =>
     requestJson<HardwareProfilesPayload>("/api/v1/inference/profiles", { signal }),
   generateInference: (payload: GenerateInput, signal?: AbortSignal) =>
@@ -564,12 +604,22 @@ export const apiClient = {
           const rawCitations = Array.isArray(parsed.citations)
             ? (parsed.citations as KnowledgeCitationPayload[])
             : [];
+          const rawMemories = Array.isArray(parsed.memories_used)
+            ? (parsed.memories_used as MemoryReferencePayload[])
+            : [];
+          const rawDomains = Array.isArray(parsed.rag_domains_used)
+            ? (parsed.rag_domains_used as string[])
+            : [];
           callbacks.onMeta?.({
             model: String(parsed.model ?? ""),
             mode: String(parsed.mode ?? ""),
+            project_id: parsed.project_id ? String(parsed.project_id) : null,
             context_length: Number(parsed.context_length ?? 0),
             max_tokens: Number(parsed.max_tokens ?? 0),
+            rag_domains_used: rawDomains,
+            rag_filter_source: (parsed.rag_filter_source as RagFilterSource) ?? "disabled",
             citations: rawCitations,
+            memories_used: rawMemories,
           });
         } else if (eventName === "token") {
           if (typeof parsed.delta === "string" && parsed.delta) {

@@ -278,8 +278,10 @@ def test_rag_grounding_injected_into_generate_and_sse_stream(tmp_path: Path) -> 
         sys_msg = capture.last_messages[0].content
         assert "Local Roblox Knowledge Base References" in sys_msg
         assert "[KB-1]" in sys_msg
-        # low_ram_cpu budget stays compact.
-        assert len(sys_msg) < 2200
+        # low_ram_cpu budget keeps both RAG block and full orchestrated system prompt compact (~<650 tok).
+        rag_part = sys_msg.split("Local Roblox Knowledge Base References", 1)[1]
+        assert len(rag_part) < 1350
+        assert len(sys_msg) < 2600
 
         # RAG explicitly disabled
         gen_no_rag = client.post(

@@ -1,7 +1,7 @@
 # ARCHITECTURE — IANKHIM ULTRA
 
 > **Tagline:** *Your Roblox Development Intelligence*  
-> **Version:** 0.5.0-phase5 (Phases 1–5 implemented and verified; live inference awaits local model install)  
+> **Version:** 0.6.0-phase6 (Phases 1–6 implemented and verified; live inference awaits local model install)  
 > **Last Updated:** 2026-12-22
 
 ---
@@ -109,9 +109,10 @@ Ian-khim-Ultra-AI-main/
 │   │   │   ├── base.py             # Abstract InferenceProvider ABC
 │   │   │   ├── exceptions.py       # ProviderUnavailable / ModelNotFound / Timeout
 │   │   │   ├── hardware.py         # Configurable CPU/Ryzen profiles + RAM probe
-│   │   │   ├── modes.py            # 8 modular Roblox mode prompts
+│   │   │   ├── modes.py            # Phase 6: 8 specialized mode specs & output contracts
+│   │   │   ├── orchestrator.py     # Phase 6: ModeOrchestrator (auto RAG domains + memory)
 │   │   │   ├── registry.py         # Provider factory
-│   │   │   ├── service.py          # InferenceService (.env + SQLite overrides)
+│   │   │   ├── service.py          # InferenceService (.env + SQLite overrides + orchestrator)
 │   │   │   ├── types.py            # ChatMessage, ModelInfo, StreamChunk, etc.
 │   │   │   └── providers/          # ollama.py (live), llamacpp.py (Phase 9 stub)
 │   │   ├── api/v1/
@@ -127,7 +128,7 @@ Ian-khim-Ultra-AI-main/
 │   │   │   ├── query.py            # Syntax-safe FTS5 query sanitizer
 │   │   │   └── service.py          # Incremental SHA-256 indexer, BM25 search, citations
 │   │   ├── core/
-│   │   │   ├── config.py           # Typed pydantic-settings config (v0.5.0)
+│   │   │   ├── config.py           # Typed pydantic-settings config (v0.6.0)
 │   │   │   ├── exceptions.py       # Structured API error handling
 │   │   │   ├── logging.py          # Console + rotating file logs
 │   │   │   ├── security.py         # Constant-time SERVER_ACCESS_TOKEN middleware
@@ -138,7 +139,7 @@ Ian-khim-Ultra-AI-main/
 │   │   │   └── migrations.py       # Versioned migrations 001 (core) & 002 (FTS5 KB)
 │   │   ├── schemas/                # health, inference, knowledge, projects, conversations, settings
 │   │   └── services/               # common, project, conversation, settings
-│   └── tests/                      # conftest + 7 unit/API/DB/RAG test modules
+│   └── tests/                      # conftest + 8 unit/API/DB/RAG/mode test modules
 ├── frontend/
 │   ├── .env.example
 │   ├── index.html

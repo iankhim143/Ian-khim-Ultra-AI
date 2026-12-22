@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WorkspacePage } from "../src/pages/WorkspacePage";
-import type { InferenceStatusPayload } from "../src/services/apiClient";
+import type { AiModeSpecPayload, InferenceStatusPayload } from "../src/services/apiClient";
 
 const ONLINE_STATUS: InferenceStatusPayload = {
   provider: "ollama",
@@ -57,6 +57,31 @@ const OFFLINE_STATUS: InferenceStatusPayload = {
   error_message: "Ollama is not reachable at http://127.0.0.1:11434.",
 };
 
+const MOCK_MODES: AiModeSpecPayload[] = [
+  {
+    id: "builder",
+    name: "Builder",
+    focus: "End-to-end Roblox systems.",
+    outputs: "Modular Luau systems",
+    default_temperature: 0.25,
+    rag_domains: ["architecture", "services", "datastore", "remotes"],
+    preferred_memory_categories: ["architecture", "mechanics"],
+    output_sections: ["System Scope & Assumptions", "Modular Luau Scripts (--!strict)"],
+    rag_top_k_default: 3,
+  },
+  {
+    id: "coder",
+    name: "Coder",
+    focus: "Typed Luau scripts.",
+    outputs: "Strict Luau ModuleScripts",
+    default_temperature: 0.15,
+    rag_domains: ["luau", "services", "remotes"],
+    preferred_memory_categories: ["constraint", "architecture"],
+    output_sections: ["Script Placement & Type", "Implementation (--!strict Luau)"],
+    rag_top_k_default: 3,
+  },
+];
+
 function makeSseStream(chunks: string[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   return new ReadableStream({
@@ -69,7 +94,7 @@ function makeSseStream(chunks: string[]): ReadableStream<Uint8Array> {
   });
 }
 
-describe("WorkspacePage (Phase 4)", () => {
+describe("WorkspacePage (Phase 4–6)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -77,11 +102,16 @@ describe("WorkspacePage (Phase 4)", () => {
   it("shows honest offline error and keeps send disabled when Ollama is unreachable", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        json: async () => OFFLINE_STATUS,
-      }))
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/api/v1/inference/modes")) {
+          return { ok: true, status: 200, json: async () => ({ modes: MOCK_MODES }) };
+        }
+        if (url.endsWith("/api/v1/projects")) {
+          return { ok: true, status: 200, json: async () => [] };
+        }
+        return { ok: true, status: 200, json: async () => OFFLINE_STATUS };
+      })
     );
 
     render(<WorkspacePage />);
@@ -92,20 +122,42 @@ describe("WorkspacePage (Phase 4)", () => {
     expect(screen.getByRole("button", { name: "Send to Local Model" })).toBeDisabled();
   });
 
-  it("streams mocked SSE tokens cleanly when provider and model are available", async () => {
+  it("shows mode orchestrator spec, passes project memory flag, and renders RAG & memory citations", async () => {
+    let capturedBody: Record<string, unknown> | null = null;
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
         if (url.endsWith("/api/v1/inference/status")) {
           return { ok: true, status: 200, json: async () => ONLINE_STATUS };
         }
+        if (url.endsWith("/api/v1/inference/modes")) {
+          return { ok: true, status: 200, json: async () => ({ modes: MOCK_MODES }) };
+        }
+        if (url.endsWith("/api/v1/projects")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => [
+              {
+                id: "proj-1",
+                name: "ObbyLegends",
+                description: "Multiplayer obby",
+                genre: "Obby",
+                status: "active",
+                created_at: "2026-12-22T00:00:00+00:00",
+                updated_at: "2026-12-22T00:00:00+00:00",
+              },
+            ],
+          };
+        }
         if (url.endsWith("/api/v1/inference/stream")) {
+          capturedBody = JSON.parse(String(init?.body ?? "{}"));
           return {
             ok: true,
             status: 200,
             body: makeSseStream([
-              'event: meta\ndata: {"model":"qwen2.5-coder:1.5b","mode":"coder","context_length":2048,"max_tokens":512,"citations":[{"citation_id":"KB-1","doc_id":"doc-1","chunk_id":"chunk-1","title":"Luau Strict","domain":"luau","heading":"Types","source_path":"02-luau-strict.md","score":2.5}]}\n\n',
+              'event: meta\ndata: {"model":"qwen2.5-coder:1.5b","mode":"coder","project_id":"proj-1","context_length":2048,"max_tokens":512,"rag_filter_source":"mode","rag_domains_used":["luau","services"],"citations":[{"citation_id":"KB-1","doc_id":"doc-1","chunk_id":"chunk-1","title":"Luau Strict","domain":"luau","heading":"Types","source_path":"02-luau-strict.md","score":2.5}],"memories_used":[{"ref_id":"MEM-1","memory_id":"mem-1","project_id":"proj-1","category":"constraint","title":"Strict Only","relevance_score":8}]}\n\n',
               'event: token\ndata: {"delta":"--!strict\\n"}\n\n',
               'event: token\ndata: {"delta":"return {}"}\n\n',
               'event: done\ndata: {"model":"qwen2.5-coder:1.5b","provider":"ollama","completion_tokens":4,"done_reason":"stop"}\n\n',
@@ -122,6 +174,13 @@ describe("WorkspacePage (Phase 4)", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: /^Coder/ }));
+    await waitFor(() => {
+      expect(screen.getByText("Script Placement & Type")).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText("Project Context (Optional)"), {
+      target: { value: "proj-1" },
+    });
     fireEvent.change(screen.getByLabelText("Prompt Input (Coder Mode)"), {
       target: { value: "Return an empty Luau module" },
     });
@@ -130,10 +189,18 @@ describe("WorkspacePage (Phase 4)", () => {
     await waitFor(() => {
       expect(screen.getByText("Session Transcript")).toBeInTheDocument();
     });
+    expect(capturedBody).toMatchObject({
+      mode: "coder",
+      project_id: "proj-1",
+      use_memory: true,
+      use_rag: true,
+    });
     const transcript = screen.getByLabelText("Inference transcript");
     expect(within(transcript).getByText(/--!strict/)).toBeInTheDocument();
     expect(within(transcript).getByText(/return \{\}/)).toBeInTheDocument();
     expect(within(transcript).getByText("Unverified in Studio")).toBeInTheDocument();
+    expect(within(transcript).getByText("RAG: mode (luau, services)")).toBeInTheDocument();
     expect(within(transcript).getByText("KB-1 · luau")).toBeInTheDocument();
+    expect(within(transcript).getByText("MEM-1 · constraint: Strict Only")).toBeInTheDocument();
   });
 });

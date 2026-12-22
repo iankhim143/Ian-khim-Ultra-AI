@@ -1,6 +1,13 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useInferenceStatus } from "../hooks/useInferenceStatus";
-import { apiClient, type KnowledgeCitationPayload } from "../services/apiClient";
+import {
+  apiClient,
+  type AiModeSpecPayload,
+  type KnowledgeCitationPayload,
+  type MemoryReferencePayload,
+  type ProjectItem,
+  type RagFilterSource,
+} from "../services/apiClient";
 import { AI_MODES } from "../types/navigation";
 
 interface TranscriptMessage {
@@ -10,15 +17,22 @@ interface TranscriptMessage {
   mode?: string;
   model?: string;
   streaming?: boolean;
+  ragFilterSource?: RagFilterSource;
+  ragDomainsUsed?: string[];
   citations?: KnowledgeCitationPayload[];
+  memoriesUsed?: MemoryReferencePayload[];
 }
 
 export function WorkspacePage() {
   const inference = useInferenceStatus();
   const { status, loading: statusLoading, error: statusError, refresh } = inference;
 
+  const [modeSpecs, setModeSpecs] = useState<AiModeSpecPayload[]>([]);
+  const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [selectedModeId, setSelectedModeId] = useState(AI_MODES[0].id);
   const [selectedModel, setSelectedModel] = useState("");
+  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [useMemory, setUseMemory] = useState(true);
   const [useRag, setUseRag] = useState(true);
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<TranscriptMessage[]>([]);
@@ -26,12 +40,35 @@ export function WorkspacePage() {
   const [runtimeError, setRuntimeError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  const activeMode = AI_MODES.find((m) => m.id === selectedModeId) ?? AI_MODES[0];
+  const displayModes = modeSpecs.length > 0 ? modeSpecs : AI_MODES;
+  const activeMode = displayModes.find((m) => m.id === selectedModeId) ?? displayModes[0];
+  const activeModeSpec = modeSpecs.find((m) => m.id === activeMode.id);
 
   useEffect(() => {
     if (!status) return;
     setSelectedModel((prev) => prev || status.configured_model);
   }, [status]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const [modesRes, projectsRes] = await Promise.all([
+          apiClient.listAiModes(controller.signal).catch(() => null),
+          apiClient.listProjects(controller.signal).catch(() => null),
+        ]);
+        if (modesRes && Array.isArray(modesRes.modes) && modesRes.modes.length > 0) {
+          setModeSpecs(modesRes.modes);
+        }
+        if (Array.isArray(projectsRes)) {
+          setProjects(projectsRes);
+        }
+      } catch {
+        // Fallback silently to static mode metadata when backend is unreachable.
+      }
+    })();
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -89,6 +126,8 @@ export function WorkspacePage() {
           messages: historyPayload,
           mode: activeMode.id,
           model: selectedModel.trim(),
+          project_id: selectedProjectId || null,
+          use_memory: Boolean(selectedProjectId) && useMemory,
           use_rag: useRag,
         },
         {
@@ -99,7 +138,10 @@ export function WorkspacePage() {
                   ? {
                       ...m,
                       model: meta.model || m.model,
+                      ragFilterSource: meta.rag_filter_source,
+                      ragDomainsUsed: meta.rag_domains_used,
                       citations: meta.citations ?? m.citations,
+                      memoriesUsed: meta.memories_used ?? m.memoriesUsed,
                     }
                   : m
               )
@@ -163,8 +205,9 @@ export function WorkspacePage() {
             </span>
             <h2 className="panel-title-lg">AI Workspace — 8 Specialized Roblox Modes</h2>
             <p className="muted-copy">
-              Orchestrates user-selected local open-weight models via Ollama (CPU-first defaults).
-              IANKHIM ULTRA does not auto-download models or claim to be a newly trained foundation model.
+              Each mode applies dedicated system instructions, structured outputs, automatic Roblox
+              Knowledge Base RAG domain filtering, and optional project memory injection on top of
+              your selected local open-weight model.
             </p>
           </div>
           <button
@@ -196,9 +239,9 @@ export function WorkspacePage() {
 
       <section className="two-col-grid">
         <article className="panel">
-          <h3 className="panel-title">Select Mode Specification</h3>
+          <h3 className="panel-title">Select Mode Orchestrator</h3>
           <div className="mode-grid">
-            {AI_MODES.map((mode) => (
+            {displayModes.map((mode) => (
               <button
                 key={mode.id}
                 type="button"
@@ -211,6 +254,43 @@ export function WorkspacePage() {
               </button>
             ))}
           </div>
+
+          {activeModeSpec && (
+            <div className="mode-spec-panel">
+              <div className="mode-spec-group">
+                <span className="field-label">Structured Output Contract</span>
+                <ol className="mode-section-list">
+                  {activeModeSpec.output_sections.map((section) => (
+                    <li key={section}>{section}</li>
+                  ))}
+                </ol>
+              </div>
+              <div className="mode-spec-group">
+                <span className="field-label">Auto RAG Domains</span>
+                <div className="tag-cloud">
+                  {activeModeSpec.rag_domains.length > 0 ? (
+                    activeModeSpec.rag_domains.map((domain) => (
+                      <span key={domain} className="phase-pill">
+                        {domain}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="phase-pill">All domains</span>
+                  )}
+                </div>
+              </div>
+              <div className="mode-spec-group">
+                <span className="field-label">Priority Project Memory</span>
+                <div className="tag-cloud">
+                  {activeModeSpec.preferred_memory_categories.map((cat) => (
+                    <span key={cat} className="phase-pill">
+                      {cat}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </article>
 
         <article className="panel">
@@ -235,11 +315,32 @@ export function WorkspacePage() {
             <dd>{activeMode.focus}</dd>
             <dt>Expected Output</dt>
             <dd>{activeMode.outputs}</dd>
+            <dt>Temperature</dt>
+            <dd>{activeModeSpec ? activeModeSpec.default_temperature.toFixed(2) : "—"}</dd>
             <dt>Provider</dt>
             <dd>{status ? `${status.provider} (${status.base_url})` : "unavailable"}</dd>
           </dl>
 
           <form className="composer-preview" onSubmit={(e) => void handleSubmit(e)}>
+            <label htmlFor="workspace-project-select" className="field-label">
+              Project Context (Optional)
+            </label>
+            <select
+              id="workspace-project-select"
+              className="text-input"
+              value={selectedProjectId}
+              onChange={(e) => setSelectedProjectId(e.target.value)}
+              disabled={generating}
+            >
+              <option value="">No active project (skip memory)</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                  {p.genre ? ` · ${p.genre}` : ""}
+                </option>
+              ))}
+            </select>
+
             <label htmlFor="workspace-model-input" className="field-label">
               Active Model
             </label>
@@ -299,7 +400,17 @@ export function WorkspacePage() {
                 onChange={(e) => setUseRag(e.target.checked)}
                 disabled={generating}
               />
-              <span>Ground with Local Roblox Docs (SQLite FTS5 RAG)</span>
+              <span>Ground with Local Roblox Docs (mode-filtered FTS5 RAG)</span>
+            </label>
+
+            <label className="rag-toggle">
+              <input
+                type="checkbox"
+                checked={useMemory}
+                onChange={(e) => setUseMemory(e.target.checked)}
+                disabled={generating || !selectedProjectId}
+              />
+              <span>Inject Relevant Project Memory ([MEM-n])</span>
             </label>
 
             {runtimeError && (
@@ -320,7 +431,7 @@ export function WorkspacePage() {
             </div>
             <p className="muted-copy">
               Note: Generated Luau code is marked unverified until tested inside Roblox Studio.
-              Local RAG citations come from the offline SQLite FTS5 Knowledge Base.
+              IANKHIM ULTRA never simulates AI replies when no local provider is available.
             </p>
           </form>
         </article>
@@ -340,6 +451,14 @@ export function WorkspacePage() {
                 <div className="transcript-meta">
                   <span>{msg.role === "user" ? "You" : `Local Model (${msg.model ?? selectedModel})`}</span>
                   {msg.mode && <span className="phase-pill">{msg.mode}</span>}
+                  {msg.role === "assistant" && msg.ragFilterSource && msg.ragFilterSource !== "disabled" && (
+                    <span className="phase-pill">
+                      RAG: {msg.ragFilterSource}
+                      {msg.ragDomainsUsed && msg.ragDomainsUsed.length > 0
+                        ? ` (${msg.ragDomainsUsed.join(", ")})`
+                        : ""}
+                    </span>
+                  )}
                   {msg.role === "assistant" && (
                     <span className="phase-pill phase-pill--amber">Unverified in Studio</span>
                   )}
@@ -349,7 +468,7 @@ export function WorkspacePage() {
                 </pre>
                 {msg.role === "assistant" && msg.citations && msg.citations.length > 0 && (
                   <div className="citation-row" aria-label="Knowledge citations">
-                    <span className="field-label">Sources:</span>
+                    <span className="field-label">Docs:</span>
                     {msg.citations.map((c) => (
                       <span
                         key={c.chunk_id}
@@ -357,6 +476,20 @@ export function WorkspacePage() {
                         title={`${c.title} — ${c.heading} (${c.source_path})`}
                       >
                         {c.citation_id} · {c.domain}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {msg.role === "assistant" && msg.memoriesUsed && msg.memoriesUsed.length > 0 && (
+                  <div className="citation-row" aria-label="Project memory references">
+                    <span className="field-label">Memory:</span>
+                    {msg.memoriesUsed.map((mem) => (
+                      <span
+                        key={mem.memory_id}
+                        className="phase-pill phase-pill--memory"
+                        title={`${mem.title} (${mem.category})`}
+                      >
+                        {mem.ref_id} · {mem.category}: {mem.title}
                       </span>
                     ))}
                   </div>

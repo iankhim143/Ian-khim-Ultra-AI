@@ -416,33 +416,14 @@ class KnowledgeService:
             ],
         )
 
-    def search(
+    def _run_fts_query(
         self,
-        query: str,
+        conn: sqlite3.Connection,
         *,
-        domain: str | None = None,
-        limit: int = 5,
-    ) -> KnowledgeSearchResponse:
-        """Run weighted BM25 search across indexed Roblox knowledge chunks."""
-        cleaned_query = query.strip()
-        if not cleaned_query:
-            raise ValidationDomainError("Search query cannot be empty.")
-
-        safe_limit = max(1, min(20, int(limit)))
-        norm_domain = _normalize_domain_filter(domain)
-        terms = extract_query_terms(cleaned_query)
-        fts_query = build_fts5_query(cleaned_query)
-        started = time.perf_counter()
-
-        if not fts_query:
-            return KnowledgeSearchResponse(
-                query=cleaned_query,
-                fts_query="",
-                domain=norm_domain,
-                latency_ms=round((time.perf_counter() - started) * 1000.0, 2),
-                hits=[],
-            )
-
+        fts_query: str,
+        domains: list[str] | None,
+        limit: int,
+    ) -> list[sqlite3.Row]:
         sql = """
             SELECT
                 title,
@@ -459,14 +440,79 @@ class KnowledgeService:
             WHERE knowledge_chunks_fts MATCH ?
         """
         params: list[object] = [fts_query]
-        if norm_domain:
-            sql += " AND domain = ?"
-            params.append(norm_domain)
+        if domains:
+            placeholders = ", ".join("?" for _ in domains)
+            sql += f" AND domain IN ({placeholders})"
+            params.extend(domains)
         sql += " ORDER BY rank_score ASC LIMIT ?"
-        params.append(safe_limit)
+        params.append(limit)
+        return conn.execute(sql, params).fetchall()
+
+    def search(
+        self,
+        query: str,
+        *,
+        domain: str | None = None,
+        domains: list[str] | tuple[str, ...] | None = None,
+        limit: int = 5,
+        allow_fallback: bool = False,
+    ) -> KnowledgeSearchResponse:
+        """Run weighted BM25 search across indexed Roblox knowledge chunks.
+
+        Supports singular `domain`, multi-domain `domains` (used by Phase 6
+        specialized AI modes), and optional fallback fill from the full corpus
+        when filtered domains return fewer than `limit` hits.
+        """
+        cleaned_query = query.strip()
+        if not cleaned_query:
+            raise ValidationDomainError("Search query cannot be empty.")
+
+        safe_limit = max(1, min(20, int(limit)))
+        norm_domain = _normalize_domain_filter(domain)
+        norm_domains: list[str] | None = None
+        if norm_domain:
+            norm_domains = [norm_domain]
+        elif domains:
+            cleaned_list = list(
+                dict.fromkeys(d.strip().lower() for d in domains if d and d.strip())
+            )
+            if cleaned_list:
+                norm_domains = cleaned_list
+
+        terms = extract_query_terms(cleaned_query)
+        fts_query = build_fts5_query(cleaned_query)
+        started = time.perf_counter()
+
+        if not fts_query:
+            return KnowledgeSearchResponse(
+                query=cleaned_query,
+                fts_query="",
+                domain=norm_domain,
+                latency_ms=round((time.perf_counter() - started) * 1000.0, 2),
+                hits=[],
+            )
 
         with self.db.session() as conn:
-            rows = conn.execute(sql, params).fetchall()
+            rows = self._run_fts_query(
+                conn,
+                fts_query=fts_query,
+                domains=norm_domains,
+                limit=safe_limit,
+            )
+            if allow_fallback and norm_domains and len(rows) < safe_limit:
+                seen_chunks = {row["chunk_id"] for row in rows}
+                extra_rows = self._run_fts_query(
+                    conn,
+                    fts_query=fts_query,
+                    domains=None,
+                    limit=safe_limit,
+                )
+                for row in extra_rows:
+                    if row["chunk_id"] not in seen_chunks:
+                        rows.append(row)
+                        seen_chunks.add(row["chunk_id"])
+                        if len(rows) >= safe_limit:
+                            break
 
         hits: list[KnowledgeSearchHit] = []
         for idx, row in enumerate(rows, start=1):
@@ -508,8 +554,10 @@ class KnowledgeService:
         query: str,
         *,
         domain: str | None = None,
+        domains: list[str] | tuple[str, ...] | None = None,
         limit: int = 3,
         max_chars: int = 2000,
+        allow_fallback: bool = False,
     ) -> RagContext:
         """Retrieve compact, hardware-budget-safe RAG context with citation tags."""
         if not query.strip():
@@ -520,7 +568,13 @@ class KnowledgeService:
             return RagContext(prompt_block="", citations=[])
 
         try:
-            response = self.search(query, domain=domain, limit=limit)
+            response = self.search(
+                query,
+                domain=domain,
+                domains=domains,
+                limit=limit,
+                allow_fallback=allow_fallback,
+            )
         except sqlite3.OperationalError:
             return RagContext(prompt_block="", citations=[])
 

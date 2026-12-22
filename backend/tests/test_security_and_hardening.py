@@ -127,7 +127,7 @@ def test_system_info_reflects_persisted_sqlite_settings(client: TestClient) -> N
     assert put_res.status_code == 200
 
     info = client.get("/api/v1/system/info").json()
-    assert info["version"] == "0.5.0"
+    assert info["version"] == "0.6.0"
     assert info["inference_provider"] == "llamacpp"
     assert info["default_model"] == "qwen2.5-coder:7b"
     assert info["inference_threads"] == 8

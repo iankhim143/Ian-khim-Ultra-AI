@@ -1,8 +1,8 @@
 # PROJECT PROGRESS — IANKHIM ULTRA
 
 **Last Updated:** 2026-12-22  
-**Current Phase:** Phase 5 — Roblox Knowledge Engine (SQLite FTS5 RAG) (Verified)  
-**Overall Status:** Phases 1–5 complete and verified (**`verify-foundation.ps1`: 85 passed, 0 failed, 0 skipped**; **47/47 backend `pytest`**, **13/13 frontend `vitest`**, **`tsc -b && vite build` passed**). Live Ollama/llama.cpp inference awaits user approval and manual model installation.
+**Current Phase:** Phase 6 — Specialized AI Modes (Verified)  
+**Overall Status:** Phases 1–6 complete and verified (**`verify-foundation.ps1`: 88 passed, 0 failed, 0 skipped**; **52/52 backend `pytest`**, **13/13 frontend `vitest`**, **`tsc -b && vite build` passed**). Live Ollama/llama.cpp inference awaits user approval and manual model installation.
 
 ---
 
@@ -100,16 +100,24 @@
 - [x] **Frontend Knowledge Base & Workspace Citations:** Built live `KnowledgePage.tsx` (index stats, domain filter chips, FTS5 search with safe React `<mark>` highlighting, document/chunk viewer, reindex button), added RAG grounding toggle & citation chips in `WorkspacePage.tsx`, and extended `apiClient.ts`.
 - [x] **Automated Tests:** Added `backend/tests/test_knowledge.py` (6 comprehensive unit/API/RAG suites), `frontend/tests/KnowledgePage.test.tsx`, plus RAG citation coverage in `WorkspacePage.test.tsx` and Knowledge endpoint checks in `apiClient.test.ts`.
 
+### Phase 6: Specialized AI Modes (Completed — 2026-12-22)
+- [x] **8 Specialized Mode Orchestrators (`backend/app/ai/modes.py`):** Distinct system instructions, behavior rules, explicit required output sections, default temperatures, automatic RAG domain mappings, and priority project memory categories for `builder`, `coder`, `debugger`, `architect`, `planner`, `auditor`, `optimizer`, and `chat`. Preserves transparent local open-weight orchestration identity and Studio verification disclaimer.
+- [x] **Prompt Orchestration Engine (`backend/app/ai/orchestrator.py`):** Added `ModeOrchestrator`, `get_context_budgets()`, `resolve_rag_domains()`, and `select_project_memories()` ranking project memory by mode priority, query term overlap, and recency within strict hardware-aware character budgets (`low_ram_cpu`: `1200`/`700`, `legacy_cpu`: `2000`/`1200`, larger profiles: `3000`/`2000`).
+- [x] **Multi-Domain Mode RAG Filtering (`backend/app/knowledge/service.py`):** Added parameterized `domains` multi-domain filtering plus optional non-duplicate full-corpus fallback (`allow_fallback`) when filtered domains return fewer than requested hits.
+- [x] **Inference & API Integration (`backend/app/ai/service.py`, `api/v1/inference.py`, `schemas/inference.py`, `health.py`):** Added `project_id`, `use_memory`, and `rag_domains` request fields; automatic `project_id` inheritance from linked `conversation_id`; enriched `GET /api/v1/inference/modes`; surfaced `project_id`, `rag_domains_used`, `rag_filter_source`, and `memories_used` (`[MEM-n]`) alongside `citations` (`[KB-n]`) in both JSON and SSE `meta` responses; kept honest `provider_unavailable` reporting when offline. Updated `/api/v1/health` phase to `phase-6-modes` and version to `0.6.0`.
+- [x] **Frontend AI Workspace Wiring (`apiClient.ts`, `WorkspacePage.tsx`, `navigation.ts`, `layout.css`):** Live mode spec loading (`listAiModes`), display of structured output sections / auto RAG domains / priority memory categories, optional Project Context selector & `[MEM-n]` memory toggle, and transcript rendering for RAG filter badges, `[KB-n]` docs, and `[MEM-n]` memory references.
+- [x] **Automated Tests:** Added `backend/tests/test_modes_orchestrator.py` (5 comprehensive suites including offline honesty) and updated `frontend/tests/WorkspacePage.test.tsx`, `apiClient.test.ts`, `App.test.tsx`, `test_knowledge.py`, `test_health.py`, and `test_security_and_hardening.py`.
+
 ---
 
 ## 3. Verification & Test Status (2026-12-22)
 
 | Check | Status | Notes |
 |---|---|---|
-| `scripts/verify-foundation.ps1` | **Passed (85 passed, 0 failed, 0 skipped)** | Structural checks + `backend/.venv` `pytest` + `vitest` + `tsc -b && vite build` |
-| Backend `pytest` (`backend/.venv`) | **Passed (47 passed, 1 warning)** | Includes Phase 1–5 + hardening/security tests (3.95s). 1 benign `StarletteDeprecationWarning`. |
-| Frontend `vitest` (`npm.cmd test`) | **Passed (6 files, 13/13 tests)** | Includes `KnowledgePage.test.tsx`, RAG citation assertions in `WorkspacePage.test.tsx`, and Knowledge wrappers in `apiClient.test.ts` |
-| Frontend `tsc -b && vite build` | **Passed** | Built cleanly (`dist/assets/index-Cvrkpj7x.js` 200.70 kB / 61.06 kB gzip) |
+| `scripts/verify-foundation.ps1` | **Passed (88 passed, 0 failed, 0 skipped)** | Structural checks + `backend/.venv` `pytest` + `vitest` + `tsc -b && vite build` |
+| Backend `pytest` (`backend/.venv`) | **Passed (52 passed, 1 warning)** | Includes Phase 1–6 + hardening/security tests (4.61s). 1 benign `StarletteDeprecationWarning`. |
+| Frontend `vitest` (`npm.cmd test`) | **Passed (6 files, 13/13 tests)** | Includes Phase 6 mode specs, project memory toggle, RAG/memory citation badges |
+| Frontend `tsc -b && vite build` | **Passed** | Built cleanly (`dist/assets/index-B6-m7Rth.js` 203.89 kB / 61.77 kB gzip) |
 | Secret & generated-file scan | **Passed** | Zero secret patterns or forbidden artifacts |
 
 ---
@@ -120,10 +128,10 @@
 2. **`llama.cpp` Runtime Execution:** `LlamaCppProvider` discovers local `.gguf` files read-only; live `llama-server` generation arrives in Phase 9.
 3. **Split Python 3.15.3 Host Install:** Benign prefix warning inside `backend/.venv`; `python` on PATH still hits WindowsApps stub (worked around cleanly in `verify-foundation.ps1`).
 4. **Minor Documentation Drift:** `README.md` still summarizes Phase 1 quickstart.
-5. **Phase 6–12 Capabilities (Planned):** Deeper 8-mode orchestrators (Phase 6), Game Builder (Phase 7), Explorer/Editor & ZIP export (Phase 8), live `llama.cpp` execution (Phase 9), Studio Bridge (Phase 10), Profiling/E2E (Phase 11), Deployment (Phase 12).
+5. **Phase 7–12 Capabilities (Planned):** Complete Roblox Game Builder (Phase 7), Explorer/Editor & ZIP export (Phase 8), live `llama.cpp` execution (Phase 9), Studio Bridge (Phase 10), Profiling/E2E (Phase 11), Deployment (Phase 12).
 
 ---
 
 ## 5. Next Priority
 
-Proceed to **Phase 6: Specialized AI Modes** (deeper mode orchestrators, mode-specific RAG domain filtering, and project memory injection), or optionally install a compact local model for a live Ollama smoke test once approved.
+Proceed to **Phase 7: Complete Roblox Game Builder** (structured multi-file game generation producing GDD, service tree, Luau scripts, Remote contracts, DataStore layer, and Studio testing checklist), or optionally install a compact local model for an end-to-end live Ollama smoke test once approved.

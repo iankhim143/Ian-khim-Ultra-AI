@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.0-phase6] - 2026-12-22
+
+### Added
+- Upgraded all 8 specialized Roblox AI modes in `backend/app/ai/modes.py` (`builder`, `coder`, `debugger`, `architect`, `planner`, `auditor`, `optimizer`, `chat`) with distinct system instructions, behavioral guardrails, explicit `output_sections`, `rag_domains`, `preferred_memory_categories`, and `rag_top_k_default`.
+- Added `backend/app/ai/orchestrator.py` (`ModeOrchestrator`, `get_context_budgets()`, `resolve_rag_domains()`, `select_project_memories()`) integrating hardware-aware RAG and project memory budgets (`low_ram_cpu`, `legacy_cpu`, `modern_cpu`+), mode-priority memory ranking with query term overlap, and `[MEM-n]` reference citations.
+- Added parameterized multi-domain filtering (`domains`) and optional non-duplicate full-corpus fallback (`allow_fallback`) to `KnowledgeService.search()` and `build_rag_context()`.
+- Added `project_id`, `use_memory`, and `rag_domains` to `GenerateRequest`; automatic `project_id` inheritance from linked `conversation_id`; enriched `GET /api/v1/inference/modes`; and surfaced `project_id`, `rag_domains_used`, `rag_filter_source`, and `memories_used` in JSON and SSE `meta` responses.
+- Upgraded `frontend/src/pages/WorkspacePage.tsx` and `apiClient.ts` with live mode specs (`listAiModes`), structured output checklist, auto RAG domain badges, Project Context selector, `[MEM-n]` memory toggle, and transcript chips for RAG filters, docs, and memory references.
+- Added `backend/tests/test_modes_orchestrator.py` (5 comprehensive suites including honest offline provider reporting) and expanded `frontend/tests/WorkspacePage.test.tsx` and `apiClient.test.ts`.
+
+### Changed
+- Updated `/api/v1/health` phase to `phase-6-modes` and reconciled version strings to `0.6.0`.
+- Updated `scripts/verify-foundation.ps1` to validate Phase 6 orchestrator modules and tests.
+
+### Verified
+- `scripts/verify-foundation.ps1`: **88 passed, 0 failed, 0 skipped**.
+- Backend `pytest`: **52 passed, 1 warning** (4.61s); Frontend `vitest`: **6 files, 13/13 passed**; `tsc -b && vite build`: **passed**.
+
 ## [0.5.0-phase5] - 2026-12-22
 
 ### Added
