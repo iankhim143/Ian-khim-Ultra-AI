@@ -255,4 +255,15 @@ describe("apiClient", () => {
       { url: "http://127.0.0.1:8000/api/v1/studio/projects/p1/validate", method: "POST" },
     ]);
   });
+
+  it("translates network TypeError (Failed to fetch) into actionable ApiClientError", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+
+    await expect(apiClient.enableStudioBridge()).rejects.toMatchObject({
+      name: "ApiClientError",
+      status: 0,
+      code: "network_error",
+      message: expect.stringContaining("http://127.0.0.1:8000"),
+    });
+  });
 });

@@ -203,6 +203,16 @@ export function StudioPage({ selectedProjectId, onSelectProject }: StudioPagePro
     }
   };
 
+  const handleCopyProjectId = async (targetId: string) => {
+    setError(null);
+    try {
+      await navigator.clipboard.writeText(targetId);
+      setNotice(`Copied Project ID: ${targetId}`);
+    } catch {
+      setNotice(`Project ID: ${targetId}`);
+    }
+  };
+
   const handleValidate = async () => {
     if (!projectId) return;
     setBusy(true);
@@ -271,6 +281,21 @@ export function StudioPage({ selectedProjectId, onSelectProject }: StudioPagePro
           </span>
           <span className="phase-pill">Localhost Only (127.0.0.1)</span>
           <span className="phase-pill phase-pill--amber">Studio Execution: Unverified</span>
+          {projectId && (
+            <>
+              <span className="phase-pill">
+                Project ID: <code>{projectId}</code>
+              </span>
+              <button
+                type="button"
+                className="btn-secondary btn-compact"
+                onClick={() => void handleCopyProjectId(projectId)}
+                aria-label="Copy Project ID"
+              >
+                Copy ID
+              </button>
+            </>
+          )}
         </div>
 
         {error && (

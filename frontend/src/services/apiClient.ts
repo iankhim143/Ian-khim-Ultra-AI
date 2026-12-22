@@ -844,10 +844,27 @@ async function requestJson<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${env.apiBaseUrl}${path}`, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${env.apiBaseUrl}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
+    if (err instanceof TypeError) {
+      const origin = typeof window !== "undefined" ? window.location.origin : "browser";
+      throw new ApiClientError(
+        `Cannot reach IANKHIM ULTRA backend at ${env.apiBaseUrl} (${path}) from ${origin} (${err.message}). ` +
+          "Make sure the FastAPI server is running on port 8000 and allows this origin.",
+        0,
+        "network_error"
+      );
+    }
+    throw err;
+  }
 
   if (!response.ok) {
     let message = `Request failed (${response.status})`;
@@ -1096,9 +1113,22 @@ export const apiClient = {
       method: "POST",
     }),
   downloadStudioPluginScript: async (): Promise<{ blob: Blob; filename: string }> => {
-    const response = await fetch(`${env.apiBaseUrl}/api/v1/studio/plugin/script`, {
-      method: "GET",
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${env.apiBaseUrl}/api/v1/studio/plugin/script`, {
+        method: "GET",
+      });
+    } catch (err) {
+      if (err instanceof TypeError) {
+        throw new ApiClientError(
+          `Cannot reach IANKHIM ULTRA backend at ${env.apiBaseUrl} (/api/v1/studio/plugin/script) (${err.message}). ` +
+            "Make sure the FastAPI server is running on port 8000.",
+          0,
+          "network_error"
+        );
+      }
+      throw err;
+    }
     if (!response.ok) {
       throw new ApiClientError(
         `Failed to download plugin script (${response.status})`,

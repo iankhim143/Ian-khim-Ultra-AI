@@ -100,6 +100,8 @@ describe("ProjectsPage (Phase 8)", () => {
       expect(screen.getByText("Saved Projects (1)")).toBeInTheDocument();
     });
     expect(screen.getByText("Project Memory: Arena Royale")).toBeInTheDocument();
+    expect(screen.getByText("proj-1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy Project ID" })).toBeInTheDocument();
 
     // Archive project
     fireEvent.click(screen.getByRole("button", { name: "Archive" }));

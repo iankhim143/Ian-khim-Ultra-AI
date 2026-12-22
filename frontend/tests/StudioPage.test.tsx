@@ -152,6 +152,8 @@ describe("StudioPage (Phase 10)", () => {
     await waitFor(() => {
       expect(screen.getAllByText("Bridge Disabled").length).toBeGreaterThanOrEqual(1);
     });
+    expect(screen.getByText("proj-1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy Project ID" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Enable Local Bridge" }));
     await waitFor(() => {

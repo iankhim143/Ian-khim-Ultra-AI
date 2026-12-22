@@ -136,6 +136,16 @@ export function ProjectsPage({
     return () => controller.abort();
   }, [selectedId]);
 
+  const handleCopyProjectId = async (projectId: string) => {
+    setError(null);
+    try {
+      await navigator.clipboard.writeText(projectId);
+      setNotice(`Copied Project ID: ${projectId}`);
+    } catch {
+      setNotice(`Project ID: ${projectId}`);
+    }
+  };
+
   const selectedProject = useMemo(
     () => projects.find((p) => p.id === selectedId) ?? null,
     [projects, selectedId]
@@ -515,6 +525,19 @@ export function ProjectsPage({
                   <h3 className="panel-title" style={{ marginTop: "0.35rem" }}>
                     {selectedProject.name}
                   </h3>
+                  <div className="telemetry-row" style={{ marginTop: "0.35rem", alignItems: "center" }}>
+                    <span className="muted-copy" style={{ fontSize: "0.78rem" }}>
+                      Project ID: <code>{selectedProject.id}</code>
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-secondary btn-compact"
+                      onClick={() => void handleCopyProjectId(selectedProject.id)}
+                      aria-label="Copy Project ID"
+                    >
+                      Copy ID
+                    </button>
+                  </div>
                 </div>
                 <div className="hero-actions">
                   {onOpenEditor && (
