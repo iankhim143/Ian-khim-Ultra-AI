@@ -228,4 +228,31 @@ describe("apiClient", () => {
       { url: "http://127.0.0.1:8000/api/v1/models/modes/reset", method: "POST" },
     ]);
   });
+
+  it("supports Phase 10 Studio Bridge API wrappers", async () => {
+    const calls: Array<{ url: string; method: string }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        calls.push({ url: String(input), method: init?.method ?? "GET" });
+        return { ok: true, status: 200, json: async () => ({}) };
+      })
+    );
+
+    await apiClient.getStudioStatus();
+    await apiClient.enableStudioBridge();
+    await apiClient.disconnectStudioBridge();
+    await apiClient.previewStudioSync("p1", false);
+    await apiClient.applyStudioSync("p1", { user_approved: true, approved_paths: [] });
+    await apiClient.validateProjectLuauForStudio("p1");
+
+    expect(calls).toEqual([
+      { url: "http://127.0.0.1:8000/api/v1/studio/status", method: "GET" },
+      { url: "http://127.0.0.1:8000/api/v1/studio/session/enable", method: "POST" },
+      { url: "http://127.0.0.1:8000/api/v1/studio/session/disconnect", method: "POST" },
+      { url: "http://127.0.0.1:8000/api/v1/studio/projects/p1/preview", method: "POST" },
+      { url: "http://127.0.0.1:8000/api/v1/studio/projects/p1/apply", method: "POST" },
+      { url: "http://127.0.0.1:8000/api/v1/studio/projects/p1/validate", method: "POST" },
+    ]);
+  });
 });

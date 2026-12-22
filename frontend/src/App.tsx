@@ -9,6 +9,7 @@ import {
   GameBuilderPage,
   KnowledgePage,
   ModelsPage,
+  StudioPage,
   WorkspacePage,
 } from "./pages/ModulePages";
 import { ProjectsPage } from "./pages/ProjectsPage";
@@ -48,6 +49,13 @@ export function App() {
       case "editor":
         return (
           <EditorPage
+            selectedProjectId={activeProjectId}
+            onSelectProject={setActiveProjectId}
+          />
+        );
+      case "studio":
+        return (
+          <StudioPage
             selectedProjectId={activeProjectId}
             onSelectProject={setActiveProjectId}
           />

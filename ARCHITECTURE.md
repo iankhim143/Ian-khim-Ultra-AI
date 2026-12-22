@@ -1,7 +1,7 @@
 # ARCHITECTURE — IANKHIM ULTRA
 
 > **Tagline:** *Your Roblox Development Intelligence*  
-> **Version:** 0.9.0-phase9 (Phases 1–9 implemented and verified; live inference awaits local model install)  
+> **Version:** 0.10.0-phase10 (Phases 1–10 implemented; automated tests verified; live Ollama & Studio host tests pending)  
 > **Last Updated:** 2026-12-22
 
 ---
@@ -125,18 +125,23 @@ Ian-khim-Ultra-AI-main/
 │   │   │   ├── knowledge.py        # /stats, /documents, /search, /reindex (SQLite FTS5)
 │   │   │   ├── models.py           # Phase 9: /overview, /gguf/*, /ollama/test, /hardware, /advisor, /modes
 │   │   │   ├── projects.py         # Projects, files (incl. PATCH rename), memories, & ZIP export
+│   │   │   ├── studio.py           # Phase 10: localhost pairing bridge, sync preview/apply, Luau validator
 │   │   │   ├── conversations.py    # Conversations & messages CRUD
 │   │   │   └── settings.py         # Non-secret SQLite settings CRUD
 │   │   ├── builder/                # Phase 7: modular Roblox Game Builder
 │   │   │   ├── generator.py        # 7 genre blueprints & strict Luau file generator
 │   │   │   ├── validator.py        # Placement, strict, security & cycle validator
 │   │   │   └── service.py          # RAG citations, optional AI, iterative workspace save
+│   │   ├── studio/                 # Phase 10: authorized local Roblox Studio integration
+│   │   │   ├── bridge.py           # Pairing token lifecycle, SHA-256 sync preview/apply
+│   │   │   ├── luau_validator.py   # Static Luau syntax, module, remote & boundary checks
+│   │   │   └── plugin_source.py    # Downloadable IANKHIM_ULTRA_StudioBridge.lua plugin
 │   │   ├── knowledge/              # Phase 5: local SQLite FTS5 RAG engine
 │   │   │   ├── chunker.py          # Stdlib frontmatter parser & heading-aware chunker
 │   │   │   ├── query.py            # Syntax-safe FTS5 query sanitizer
 │   │   │   └── service.py          # Incremental SHA-256 indexer, BM25 search, citations
 │   │   ├── core/
-│   │   │   ├── config.py           # Typed pydantic-settings config (v0.9.0)
+│   │   │   ├── config.py           # Typed pydantic-settings config (v0.10.0)
 │   │   │   ├── exceptions.py       # Structured API error handling
 │   │   │   ├── logging.py          # Console + rotating file logs
 │   │   │   ├── security.py         # Constant-time SERVER_ACCESS_TOKEN middleware
@@ -145,9 +150,9 @@ Ian-khim-Ultra-AI-main/
 │   │   │   ├── connection.py       # DatabaseManager (SQLite WAL + FK)
 │   │   │   ├── dependencies.py     # FastAPI get_db dependency
 │   │   │   └── migrations.py       # Versioned migrations 001 (core) & 002 (FTS5 KB)
-│   │   ├── schemas/                # health, builder, inference, knowledge, models, projects, conversations, settings
+│   │   ├── schemas/                # health, builder, inference, knowledge, models, projects, studio, conversations, settings
 │   │   └── services/               # common, project, export, conversation, settings
-│   └── tests/                      # conftest + 11 unit/API/DB/RAG/mode/builder/export/model test modules
+│   └── tests/                      # conftest + 12 unit/API/DB/RAG/mode/builder/export/model/studio test modules
 ├── frontend/
 │   ├── .env.example
 │   ├── index.html
@@ -167,10 +172,10 @@ Ian-khim-Ultra-AI-main/
 │   │   ├── services/apiClient.ts
 │   │   ├── types/navigation.ts
 │   │   ├── components/             # Icons, LuauCodeHighlighter, ModuleNotice, Sidebar, StatusBar, TopBar
-│   │   ├── pages/                  # DashboardPage, EditorPage, GameBuilderPage, KnowledgePage, ModelsPage, ModulePages, WorkspacePage, ProjectsPage, SettingsPage
+│   │   ├── pages/                  # DashboardPage, EditorPage, GameBuilderPage, KnowledgePage, ModelsPage, ModulePages, StudioPage, WorkspacePage, ProjectsPage, SettingsPage
 │   │   ├── utils/                  # robloxTree.ts (virtual Explorer tree & download helper)
 │   │   └── styles/                 # tokens.css, layout.css
-│   └── tests/                      # setup, env, apiClient, App, EditorPage, GameBuilderPage, KnowledgePage, ModelsPage, ProjectsPage, WorkspacePage
+│   └── tests/                      # setup, env, apiClient, App, EditorPage, GameBuilderPage, KnowledgePage, ModelsPage, ProjectsPage, StudioPage, WorkspacePage
 ├── knowledge/                      # 11 curated Roblox/Luau Markdown docs (Phase 5 corpus)
 │   └── README.md
 └── scripts/

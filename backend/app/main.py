@@ -13,6 +13,7 @@ from app.core.logging import configure_logging
 from app.core.security import ServerAccessTokenMiddleware
 from app.db.connection import DatabaseManager
 from app.knowledge.service import KnowledgeService
+from app.studio.bridge import StudioBridgeManager
 
 
 def create_app(custom_settings: Settings | None = None) -> FastAPI:
@@ -27,6 +28,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         db = DatabaseManager(settings.database_path)
         db.initialize()
         app_instance.state.db = db
+        app_instance.state.studio_bridge = StudioBridgeManager()
         kb_result = KnowledgeService(db=db, knowledge_dir=settings.knowledge_dir).index_directory()
         logger.info(
             "Knowledge index ready: docs=%d chunks=%d (indexed=%d, updated=%d, skipped=%d, removed=%d, %.1fms)",

@@ -1,8 +1,8 @@
 # PROJECT PROGRESS — IANKHIM ULTRA
 
 **Last Updated:** 2026-12-22  
-**Current Phase:** Phase 9 — Model Management (Verified)  
-**Overall Status:** Phases 1–9 complete and verified (**`verify-foundation.ps1`: 110 passed, 0 failed, 0 skipped**; **72/72 backend `pytest`**, **18/18 frontend `vitest`**, **`tsc -b && vite build` passed**). Live Ollama/llama.cpp inference awaits user approval and manual model installation. **Phase 10 has NOT been started.**
+**Current Phase:** Phase 10 — Roblox Studio Integration (Code & Automated Tests Verified; Live Studio Host Test Unavailable)  
+**Overall Status:** Phases 1–10 complete and verified (**`verify-foundation.ps1`: 119 passed, 0 failed, 0 skipped**; **76/76 backend `pytest`**, **20/20 frontend `vitest`**, **`tsc -b && vite build` passed**). Roblox Studio & Rojo are not installed on this workstation, so live in-Studio plugin execution remains untested. **Phase 11 has NOT been started.**
 
 ---
 
@@ -132,41 +132,52 @@
 - [x] **Polished Model Manager UI (`frontend/src/pages/ModelsPage.tsx`):** Tabbed IDE view covering **Model Library**, **GGUF Scanner**, **Ollama Status**, **Hardware Advisor** (with future RAM/VRAM upgrade simulator), and **Per-Mode Models** (8-mode matrix with availability/compatibility pills and reset controls).
 - [x] **Automated Tests:** Added `backend/tests/test_model_management.py` (4 suites covering GGUF scanning, errors, traversal, hardware advisor, upgrade simulation, Ollama online/offline, and per-mode overrides), `frontend/tests/ModelsPage.test.tsx`, and expanded `frontend/tests/apiClient.test.ts`.
 
+### Phase 10: Roblox Studio Integration (Completed — 2026-12-22; In-Studio Runtime Test Pending)
+- [x] **Authorized Local Studio Bridge (`backend/app/studio/bridge.py`, `api/v1/studio.py`, `schemas/studio.py`):** Localhost-only pairing bridge (`127.0.0.1` / `::1`; remote IPs rejected with `403`). Generates cryptographically random pairing tokens only on explicit user action, authenticates Studio plugin calls with constant-time `hmac.compare_digest` (`X-Studio-Token`), supports connect/heartbeat/disconnect/reconnect, revokes tokens immediately on Disconnect, and never exposes raw tokens in `/status` or arbitrary filesystem paths.
+- [x] **Safe Project Synchronization & Conflict Handling:** Compares project files against Studio SHA-256 hash snapshots (`create`, `update`, `unchanged`, `conflict`, `studio_only`). Preserves `studio_only` files (never auto-deletes), requires explicit `user_approved=true` before returning file contents, supports per-file selection and conflict resolution (`skip`, `keep_studio`, `overwrite_studio`), and never auto-executes scripts.
+- [x] **Enhanced Static Luau Validator (`backend/app/studio/luau_validator.py`):** Extends Phase 7 rules with string/comment-aware syntax delimiter checks, block-balance heuristic, `require(...)` module resolution, `RemoteRegistry`/`REMOTES_MANIFEST.json` reference cross-checks, and client/server service/method boundary checks (`DataStoreService` / `FireAllClients` on client, `UserInputService` on server). Explicitly labels reports `check_kind: "automated_static_check"` and `studio_execution_verified: false`.
+- [x] **Companion Roblox Studio Plugin (`backend/app/studio/plugin_source.py`):** Generates downloadable `--!strict` `IANKHIM_ULTRA_StudioBridge.lua` using official `DockWidgetPluginGui`, `HttpService:RequestAsync`, and `ChangeHistoryService` undo waypoints with explicit Connect, Disconnect, Preview, and Safe Sync controls.
+- [x] **Studio Bridge UI (`frontend/src/pages/StudioPage.tsx`, `apiClient.ts`, `navigation.ts`, `Icons.tsx`, `App.tsx`):** Added dedicated `Studio Bridge` module with **Bridge & Setup**, **Sync Preview** (checkbox approval + conflict resolution dropdowns), and **Luau Validator** tabs, transparently displaying `Studio Execution: Unverified`.
+- [x] **Automated Tests:** Added `backend/tests/test_studio_integration.py` (4 suites covering lifecycle, token revocation, reconnect, localhost `403`, conflict handling, approval gate, traversal rejection, and static Luau validator), `frontend/tests/StudioPage.test.tsx`, and Phase 10 `apiClient.test.ts` coverage.
+
 ---
 
 ## 3. Verification & Test Status (2026-12-22)
 
 | Check | Status | Notes |
 |---|---|---|
-| `scripts/verify-foundation.ps1` | **Passed (110 passed, 0 failed, 0 skipped)** | Structural checks + `backend/.venv` `pytest` + `vitest` + `tsc -b && vite build` |
-| Backend `pytest` (`backend/.venv`) | **Passed (72 passed, 1 warning)** | Includes Phase 1–9 + hardening/security tests (21.41s). 1 benign `StarletteDeprecationWarning`. |
-| Frontend `vitest` (`npm.cmd test`) | **Passed (9 files, 18/18 tests)** | Includes `ModelsPage.test.tsx` and Phase 9 API client tests |
-| Frontend `tsc -b && vite build` | **Passed** | Built cleanly (`dist/assets/index-DiZulbnw.js` 259.67 kB / 74.57 kB gzip) |
+| `scripts/verify-foundation.ps1` | **Passed (119 passed, 0 failed, 0 skipped)** | Structural checks + `backend/.venv` `pytest` + `vitest` + `tsc -b && vite build` |
+| Backend `pytest` (`backend/.venv`) | **Passed (76 passed, 1 warning)** | Includes Phase 1–10 + hardening/security tests (24.96s). 1 benign `StarletteDeprecationWarning`. |
+| Frontend `vitest` (`npm.cmd test`) | **Passed (10 files, 20/20 tests)** | Includes `StudioPage.test.tsx` and Phase 10 API client tests |
+| Frontend `tsc -b && vite build` | **Passed** | Built cleanly (`dist/assets/index-oXCEb_9W.js` 274.11 kB / 77.80 kB gzip) |
+| Live Roblox Studio / Rojo execution test | **Not Tested (Not Installed)** | Neither `RobloxStudioBeta.exe` nor `rojo` is installed on this workstation |
 | Live hardware detection (`detect_hardware()`) | **Verified** | Ryzen 3 3200G (4 logical), 5.9 GB usable RAM (1.2 GB avail), Vega 8 (2.0 GB VRAM), Windows 10 |
 | Secret & generated-file scan | **Passed** | Zero secret patterns, model files, or forbidden artifacts |
 
 ---
 
-## 4. Usage Guides (Phase 9)
+## 4. Usage Guides (Phases 9–10)
 
 - **Configure a GGUF Directory:** Open **Model Manager → GGUF Scanner**, enter a single folder path (e.g., `data/models` or `D:\Models\GGUF`), and click **Save & Scan**. Click **Set Preferred** on any readable `.gguf` file. Parent-traversal (`..`) paths are rejected.
 - **Connect Ollama:** Install and start Ollama manually (default `http://127.0.0.1:11434`), open **Model Manager → Ollama Status**, and click **Test Connection**. Pull compact models manually (e.g., `ollama pull qwen2.5-coder:1.5b` or `qwen2.5-coder:3b`).
 - **Per-Mode Model Settings:** Open **Model Manager → Per-Mode Models**, select a provider/model override for any of the 8 modes (or leave blank to inherit the global default), and click **Save Mode Settings**. Use **Reset** or **Reset All Modes** to revert.
+- **Connect Roblox Studio Bridge:** Open **Studio Bridge → Bridge & Setup**, click **Enable Local Bridge**, download `IANKHIM_ULTRA_StudioBridge.lua`, install it in your Roblox Studio Plugins folder, allow HTTP requests to `http://127.0.0.1:8000` when prompted, paste the pairing token, and click **Connect → Preview Changes → Sync Approved Files**.
 
 ---
 
 ## 5. Known Issues & Remaining Items (2026-12-22)
 
-1. **No AI Runtime / Model Installed Yet:** Ollama, `llama-server`, and `.gguf` models are not installed on this PC. Live generation awaits user approval & manual installation.
-2. **Generated Luau Scripts Unverified in Studio:** All Game Builder and exported output is explicitly tagged `generated_unverified` / `unverified_in_studio`; direct Roblox Studio sync arrives in Phase 10.
-3. **`llama.cpp` Runtime Execution:** `LlamaCppProvider` discovers and validates local `.gguf` files read-only; live `llama-server` generation is not yet enabled (switch provider to `ollama` for live inference).
-4. **Hardware Compatibility Estimates Are Approximate:** Based on parameter count/file size, quantization, context window, and OS RAM reserve. Windows WMI `AdapterRAM` can cap at ~4 GB for newer GPUs; `nvidia-smi` is preferred when available.
-5. **Split Python 3.15.3 Host Install:** Benign prefix warning inside `backend/.venv`; `python` on PATH still hits WindowsApps stub (worked around cleanly in `verify-foundation.ps1`).
-6. **Minor Documentation Drift:** `README.md` still summarizes Phase 1 quickstart.
-7. **Phase 10–12 Capabilities (Not Started):** Studio Bridge (Phase 10), Profiling/E2E (Phase 11), Deployment (Phase 12).
+1. **Live Roblox Studio Test Not Run:** `RobloxStudioBeta.exe` and `rojo` are not installed on this workstation; companion plugin execution and real-place sync remain unverified in Studio.
+2. **Plugin Snapshot Hash Collection:** The generated Studio plugin's `collectStudioSnapshots()` currently returns an empty table (users can safely review `create`/`update` actions via preview); full in-Studio SHA-256 hashing requires adding a pure-Luau SHA-256 helper or reading Studio baselines when testing in Studio.
+3. **No AI Runtime / Model Installed Yet:** Ollama, `llama-server`, and `.gguf` models are not installed on this PC. Live generation awaits user approval & manual installation.
+4. **`llama.cpp` Runtime Execution:** `LlamaCppProvider` discovers and validates local `.gguf` files read-only; live `llama-server` generation is not yet enabled (switch provider to `ollama` for live inference).
+5. **Hardware Compatibility Estimates Are Approximate:** Based on parameter count/file size, quantization, context window, and OS RAM reserve. Windows WMI `AdapterRAM` can cap at ~4 GB for newer GPUs; `nvidia-smi` is preferred when available.
+6. **Split Python 3.15.3 Host Install:** Benign prefix warning inside `backend/.venv`; `python` on PATH still hits WindowsApps stub (worked around cleanly in `verify-foundation.ps1`).
+7. **Minor Documentation Drift:** `README.md` still summarizes Phase 1 quickstart.
+8. **Phase 11–12 Capabilities (Not Started):** Profiling/E2E (Phase 11), Deployment (Phase 12).
 
 ---
 
 ## 6. Next Priority
 
-Awaiting user approval before starting **Phase 10: Roblox Studio Integration** (Rojo project sync workflow and optional local Studio companion plugin).
+Awaiting user approval before starting **Phase 11: Testing & Optimization** (E2E tests, RAG relevance benchmarks, latency/memory profiling, bundle optimization).

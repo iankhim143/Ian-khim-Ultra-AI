@@ -339,6 +339,125 @@ export interface ModelManagementOverviewPayload {
   llamacpp_execution_ready: boolean;
 }
 
+export type StudioBridgeState = "disabled" | "waiting_for_studio" | "connected" | "disconnected";
+export type SyncAction = "create" | "update" | "unchanged" | "conflict" | "studio_only";
+export type ConflictResolution = "skip" | "keep_studio" | "overwrite_studio";
+
+export interface StudioSessionInfoPayload {
+  client_name: string;
+  studio_version: string | null;
+  plugin_version: string | null;
+  connected_at: string;
+  last_heartbeat_at: string;
+  selected_project_id: string | null;
+}
+
+export interface StudioBridgeStatusPayload {
+  state: StudioBridgeState;
+  localhost_only: boolean;
+  bridge_enabled: boolean;
+  token_configured: boolean;
+  connected: boolean;
+  session: StudioSessionInfoPayload | null;
+  studio_runtime_verified: boolean;
+  setup_instructions: string[];
+  security_notes: string[];
+  last_sync: {
+    project_id?: string;
+    project_name?: string;
+    applied_at?: string;
+    written_count?: number;
+    skipped_count?: number;
+    preserved_studio_only_count?: number;
+  } | null;
+}
+
+export interface StudioEnablePayload {
+  state: StudioBridgeState;
+  pairing_token: string;
+  token_hint: string;
+  expires_note: string;
+  localhost_url: string;
+  setup_instructions: string[];
+}
+
+export interface StudioSyncPreviewItemPayload {
+  path: string;
+  service: string;
+  script_type: ScriptType;
+  action: SyncAction;
+  local_hash: string | null;
+  studio_hash: string | null;
+  local_bytes: number;
+  reason: string;
+  requires_resolution: boolean;
+}
+
+export interface StudioSyncPreviewPayload {
+  project_id: string;
+  project_name: string;
+  total_local_files: number;
+  create_count: number;
+  update_count: number;
+  unchanged_count: number;
+  conflict_count: number;
+  studio_only_count: number;
+  items: StudioSyncPreviewItemPayload[];
+  verification_status: "unverified_in_studio";
+  disclaimer: string;
+}
+
+export interface StudioSyncApplyInput {
+  user_approved: boolean;
+  approved_paths: string[];
+  conflict_resolutions?: Record<string, ConflictResolution>;
+  include_docs?: boolean;
+}
+
+export interface StudioSyncApplyPayload {
+  project_id: string;
+  project_name: string;
+  applied_at: string;
+  files_to_write: Array<{
+    path: string;
+    service: string;
+    script_type: ScriptType;
+    action: "create" | "update" | "overwrite_studio";
+    content_hash: string;
+    content: string;
+  }>;
+  skipped_paths: string[];
+  preserved_studio_only_paths: string[];
+  auto_executed: boolean;
+  verification_status: "unverified_in_studio";
+  summary: string;
+}
+
+export interface LuauValidationIssuePayload {
+  severity: "error" | "warning" | "info";
+  code: string;
+  message: string;
+  path: string | null;
+  line: number | null;
+}
+
+export interface LuauValidationReportPayload {
+  project_id: string;
+  project_name: string;
+  file_count: number;
+  luau_file_count: number;
+  valid: boolean;
+  checks_run: string[];
+  error_count: number;
+  warning_count: number;
+  info_count: number;
+  issues: LuauValidationIssuePayload[];
+  remotes_found: string[];
+  check_kind: "automated_static_check";
+  studio_execution_verified: boolean;
+  disclaimer: string;
+}
+
 export interface ModelInfoPayload {
   name: string;
   provider: string;
@@ -966,6 +1085,57 @@ export const apiClient = {
     requestJson<ModeModelsPayload>("/api/v1/models/modes/reset", {
       method: "POST",
     }),
+  getStudioStatus: (signal?: AbortSignal) =>
+    requestJson<StudioBridgeStatusPayload>("/api/v1/studio/status", { signal }),
+  enableStudioBridge: () =>
+    requestJson<StudioEnablePayload>("/api/v1/studio/session/enable", {
+      method: "POST",
+    }),
+  disconnectStudioBridge: () =>
+    requestJson<StudioBridgeStatusPayload>("/api/v1/studio/session/disconnect", {
+      method: "POST",
+    }),
+  downloadStudioPluginScript: async (): Promise<{ blob: Blob; filename: string }> => {
+    const response = await fetch(`${env.apiBaseUrl}/api/v1/studio/plugin/script`, {
+      method: "GET",
+    });
+    if (!response.ok) {
+      throw new ApiClientError(
+        `Failed to download plugin script (${response.status})`,
+        response.status,
+        `http_${response.status}`
+      );
+    }
+    const blob = await response.blob();
+    return { blob, filename: "IANKHIM_ULTRA_StudioBridge.lua" };
+  },
+  previewStudioSync: (projectId: string, includeDocs = false) =>
+    requestJson<StudioSyncPreviewPayload>(
+      `/api/v1/studio/projects/${encodeURIComponent(projectId)}/preview`,
+      {
+        method: "POST",
+        body: JSON.stringify({ studio_files: [], include_docs: includeDocs }),
+      }
+    ),
+  applyStudioSync: (projectId: string, payload: StudioSyncApplyInput) =>
+    requestJson<StudioSyncApplyPayload>(
+      `/api/v1/studio/projects/${encodeURIComponent(projectId)}/apply`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          user_approved: payload.user_approved,
+          approved_paths: payload.approved_paths,
+          conflict_resolutions: payload.conflict_resolutions ?? {},
+          studio_files: [],
+          include_docs: payload.include_docs ?? false,
+        }),
+      }
+    ),
+  validateProjectLuauForStudio: (projectId: string) =>
+    requestJson<LuauValidationReportPayload>(
+      `/api/v1/studio/projects/${encodeURIComponent(projectId)}/validate`,
+      { method: "POST" }
+    ),
   listAiModes: (signal?: AbortSignal) =>
     requestJson<AiModesPayload>("/api/v1/inference/modes", { signal }),
   listBuilderGenres: (signal?: AbortSignal) =>

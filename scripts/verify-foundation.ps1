@@ -33,7 +33,7 @@ function Assert-Check {
     }
 }
 
-Write-Host "=== IANKHIM ULTRA - Foundation & Phase 9 Verification ===" -ForegroundColor Cyan
+Write-Host "=== IANKHIM ULTRA - Foundation & Phase 10 Verification ===" -ForegroundColor Cyan
 Write-Host "Workspace: $Root"
 
 $requiredFiles = @(
@@ -70,6 +70,12 @@ $requiredFiles = @(
     "backend/app/ai/advisor.py",
     "backend/app/api/v1/models.py",
     "backend/app/schemas/models.py",
+    "backend/app/api/v1/studio.py",
+    "backend/app/schemas/studio.py",
+    "backend/app/studio/__init__.py",
+    "backend/app/studio/bridge.py",
+    "backend/app/studio/luau_validator.py",
+    "backend/app/studio/plugin_source.py",
     "backend/app/api/v1/builder.py",
     "backend/app/builder/__init__.py",
     "backend/app/builder/generator.py",
@@ -97,6 +103,7 @@ $requiredFiles = @(
     "backend/tests/test_modes_orchestrator.py",
     "backend/tests/test_builder.py",
     "backend/tests/test_model_management.py",
+    "backend/tests/test_studio_integration.py",
     "frontend/.env.example",
     "frontend/package.json",
     "frontend/tsconfig.json",
@@ -119,6 +126,7 @@ $requiredFiles = @(
     "frontend/src/pages/ModulePages.tsx",
     "frontend/src/pages/ProjectsPage.tsx",
     "frontend/src/pages/EditorPage.tsx",
+    "frontend/src/pages/StudioPage.tsx",
     "frontend/src/pages/GameBuilderPage.tsx",
     "frontend/src/pages/KnowledgePage.tsx",
     "frontend/src/pages/ModelsPage.tsx",
@@ -133,6 +141,7 @@ $requiredFiles = @(
     "frontend/tests/App.test.tsx",
     "frontend/tests/ProjectsPage.test.tsx",
     "frontend/tests/EditorPage.test.tsx",
+    "frontend/tests/StudioPage.test.tsx",
     "frontend/tests/KnowledgePage.test.tsx",
     "frontend/tests/ModelsPage.test.tsx",
     "frontend/tests/GameBuilderPage.test.tsx"

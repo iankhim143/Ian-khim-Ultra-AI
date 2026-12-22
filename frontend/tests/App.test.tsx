@@ -7,14 +7,14 @@ const MOCK_HEALTH: HealthPayload = {
   status: "ok",
   app_name: "IANKHIM ULTRA",
   tagline: "Your Roblox Development Intelligence",
-  version: "0.9.0",
-  phase: "phase-9-model-management",
+  version: "0.10.0",
+  phase: "phase-10-studio-integration",
   deployment_mode: "local",
 };
 
 const MOCK_SYSTEM: SystemInfoPayload = {
   app_name: "IANKHIM ULTRA",
-  version: "0.9.0",
+  version: "0.10.0",
   environment: "development",
   deployment_mode: "local",
   inference_provider: "ollama",
@@ -70,6 +70,24 @@ function mockOnlineBackend() {
       }
       if (url.endsWith("/api/v1/builder/genres")) {
         return { ok: true, status: 200, json: async () => [] };
+      }
+      if (url.endsWith("/api/v1/studio/status")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            state: "disabled",
+            localhost_only: true,
+            bridge_enabled: false,
+            token_configured: false,
+            connected: false,
+            session: null,
+            studio_runtime_verified: false,
+            setup_instructions: [],
+            security_notes: [],
+            last_sync: null,
+          }),
+        };
       }
       if (url.endsWith("/api/v1/models/modes")) {
         return {
@@ -248,6 +266,7 @@ describe("IANKHIM ULTRA IDE shell", () => {
       "Game Builder",
       "Projects",
       "Code Viewer & Editor",
+      "Studio Bridge",
       "Knowledge Base",
       "Model Manager",
       "Settings",

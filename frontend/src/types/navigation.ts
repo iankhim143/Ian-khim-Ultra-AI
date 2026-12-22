@@ -4,6 +4,7 @@ export type ModuleId =
   | "builder"
   | "projects"
   | "editor"
+  | "studio"
   | "knowledge"
   | "models"
   | "settings";
@@ -64,6 +65,14 @@ export const NAV_MODULES: NavModule[] = [
     label: "Code Viewer & Editor",
     group: "Project & Code",
     description: "Virtual Roblox Explorer tree, syntax-highlighted Luau editor, and ZIP export.",
+    phaseLabel: "Live",
+    status: "live",
+  },
+  {
+    id: "studio",
+    label: "Studio Bridge",
+    group: "Project & Code",
+    description: "Authorized localhost Roblox Studio plugin bridge, sync preview, conflict checks & Luau validator.",
     phaseLabel: "Live",
     status: "live",
   },

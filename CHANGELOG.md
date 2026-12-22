@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.10.0-phase10] - 2026-12-22
+
+### Added
+- Implemented authorized localhost-only Roblox Studio Bridge (`backend/app/studio/bridge.py`, `backend/app/api/v1/studio.py`, `backend/app/schemas/studio.py`): explicit user-controlled enable/disconnect, cryptographically random pairing tokens validated via constant-time `hmac.compare_digest` (`X-Studio-Token`), connect/heartbeat/disconnect lifecycle, non-localhost `403` guard, and zero exposure of raw tokens in status endpoints.
+- Added safe project synchronization engine with SHA-256 snapshot diffing (`create`, `update`, `unchanged`, `conflict`, `studio_only`), explicit `user_approved=true` gate, per-file approval selection, conflict resolution (`skip`, `keep_studio`, `overwrite_studio`), `studio_only` preservation, and no automatic script execution.
+- Added enhanced static Luau validator (`backend/app/studio/luau_validator.py`): string/comment-aware delimiter syntax checks, block-balance heuristic, `require(...)` module resolution, `RemoteRegistry`/`REMOTES_MANIFEST.json` reference cross-checks, and client/server service & method boundary checks, explicitly labeled `automated_static_check` (`studio_execution_verified: false`).
+- Added downloadable companion Roblox Studio plugin source (`backend/app/studio/plugin_source.py` → `IANKHIM_ULTRA_StudioBridge.lua`) using `DockWidgetPluginGui`, `HttpService:RequestAsync`, and `ChangeHistoryService` undo waypoints.
+- Built `frontend/src/pages/StudioPage.tsx` (Bridge & Setup, Sync Preview, Luau Validator tabs), extended `apiClient.ts`, added `Studio Bridge` navigation item & icon, and wired active project selection in `App.tsx`.
+- Added `backend/tests/test_studio_integration.py` (lifecycle, auth, disconnect/reconnect, conflicts, approval gate, localhost `403`, path traversal, static validator) and `frontend/tests/StudioPage.test.tsx`.
+
+### Changed / Fixed
+- Reconciled platform version to `0.10.0` and updated `/api/v1/health` phase to `phase-10-studio-integration`.
+- Updated `scripts/verify-foundation.ps1`, `App.test.tsx`, `apiClient.test.ts`, `test_health.py`, and `test_security_and_hardening.py`.
+
+### Verified
+- `scripts/verify-foundation.ps1`: **119 passed, 0 failed, 0 skipped**.
+- Backend `pytest`: **76 passed, 1 warning** (24.96s); Frontend `vitest`: **10 files, 20/20 passed**; `tsc -b && vite build`: **passed**.
+- Live Roblox Studio / Rojo execution test: **not executed** (neither `RobloxStudioBeta.exe` nor `rojo` is installed on this workstation).
+
 ## [0.9.0-phase9] - 2026-12-22
 
 ### Added
