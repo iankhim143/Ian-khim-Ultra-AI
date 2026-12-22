@@ -984,6 +984,16 @@
   color: var(--accent-emerald);
 }
 
+.phase-pill--danger {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+}
+
+.tab-section {
+  margin-top: 0.9rem;
+}
+
 /* Phase 7 Game Builder */
 .builder-toggles {
   display: grid;

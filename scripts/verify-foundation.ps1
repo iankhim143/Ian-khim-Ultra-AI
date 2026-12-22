@@ -33,7 +33,7 @@ function Assert-Check {
     }
 }
 
-Write-Host "=== IANKHIM ULTRA - Foundation & Phase 8 Verification ===" -ForegroundColor Cyan
+Write-Host "=== IANKHIM ULTRA - Foundation & Phase 9 Verification ===" -ForegroundColor Cyan
 Write-Host "Workspace: $Root"
 
 $requiredFiles = @(
@@ -66,6 +66,10 @@ $requiredFiles = @(
     "backend/app/knowledge/service.py",
     "backend/app/ai/modes.py",
     "backend/app/ai/orchestrator.py",
+    "backend/app/ai/gguf_manager.py",
+    "backend/app/ai/advisor.py",
+    "backend/app/api/v1/models.py",
+    "backend/app/schemas/models.py",
     "backend/app/api/v1/builder.py",
     "backend/app/builder/__init__.py",
     "backend/app/builder/generator.py",
@@ -92,6 +96,7 @@ $requiredFiles = @(
     "backend/tests/test_knowledge.py",
     "backend/tests/test_modes_orchestrator.py",
     "backend/tests/test_builder.py",
+    "backend/tests/test_model_management.py",
     "frontend/.env.example",
     "frontend/package.json",
     "frontend/tsconfig.json",
@@ -116,6 +121,7 @@ $requiredFiles = @(
     "frontend/src/pages/EditorPage.tsx",
     "frontend/src/pages/GameBuilderPage.tsx",
     "frontend/src/pages/KnowledgePage.tsx",
+    "frontend/src/pages/ModelsPage.tsx",
     "frontend/src/pages/SettingsPage.tsx",
     "frontend/src/components/LuauCodeHighlighter.tsx",
     "frontend/src/utils/robloxTree.ts",
@@ -128,6 +134,7 @@ $requiredFiles = @(
     "frontend/tests/ProjectsPage.test.tsx",
     "frontend/tests/EditorPage.test.tsx",
     "frontend/tests/KnowledgePage.test.tsx",
+    "frontend/tests/ModelsPage.test.tsx",
     "frontend/tests/GameBuilderPage.test.tsx"
 )
 

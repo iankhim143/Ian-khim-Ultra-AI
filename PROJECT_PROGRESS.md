@@ -1,8 +1,8 @@
 # PROJECT PROGRESS — IANKHIM ULTRA
 
 **Last Updated:** 2026-12-22  
-**Current Phase:** Phase 8 — Project Management & Export (Verified)  
-**Overall Status:** Phases 1–8 complete and verified (**`verify-foundation.ps1`: 103 passed, 0 failed, 0 skipped**; **68/68 backend `pytest`**, **16/16 frontend `vitest`**, **`tsc -b && vite build` passed**). Live Ollama/llama.cpp inference awaits user approval and manual model installation.
+**Current Phase:** Phase 9 — Model Management (Verified)  
+**Overall Status:** Phases 1–9 complete and verified (**`verify-foundation.ps1`: 110 passed, 0 failed, 0 skipped**; **72/72 backend `pytest`**, **18/18 frontend `vitest`**, **`tsc -b && vite build` passed**). Live Ollama/llama.cpp inference awaits user approval and manual model installation. **Phase 10 has NOT been started.**
 
 ---
 
@@ -123,31 +123,50 @@
 - [x] **Virtual Roblox Explorer & Luau Editor (`frontend/src/pages/EditorPage.tsx`, `components/LuauCodeHighlighter.tsx`, `utils/robloxTree.ts`):** Live collapsible Roblox Explorer tree grouped by service with script-type badges (`S`, `LS`, `MS`, `MD`, `JS`), file filter, `+ New File` creation, inline rename/service/type controls, `Ctrl+S` save shortcut, revert/delete, pure-React syntax-highlighted view (Luau/JSON/Markdown), Phase 7 project validation trigger, and one-click ZIP export.
 - [x] **Automated Tests:** Added `backend/tests/test_export_and_files.py` (5 integration tests including Phase 7 → Phase 8 ZIP round-trip), `frontend/tests/EditorPage.test.tsx`, expanded `frontend/tests/ProjectsPage.test.tsx` and `frontend/tests/apiClient.test.ts`, and bumped health/version checks to `0.8.0` / `phase-8-project-export`.
 
+### Phase 9: Model Management (Completed — 2026-12-22)
+- [x] **Safe Local GGUF Scanner (`backend/app/ai/gguf_manager.py`):** Bounded-depth directory scanner (never scans the whole drive, never downloads, never executes files, skips symlinks). Validates user-supplied paths (rejects `..`, null bytes, control chars), handles missing/non-directory/permission-denied/empty directories gracefully, infers parameter & quantization hints from filenames, and checks file readability.
+- [x] **Hardware Detection & Conservative Compatibility Advisor (`backend/app/ai/advisor.py`):** Stdlib-only CPU (`winreg` / `/proc/cpuinfo`), RAM (`detect_host_memory_gb`), and GPU/VRAM (`nvidia-smi` / Windows CIM) detection with safe fallbacks. Estimates approximate weight + KV cache + overhead RAM vs usable OS-reserved budget, defaults GPUs under 4 GB VRAM (such as GTX 660 2 GB or Vega 8 2 GB) to CPU-only (`gpu_layers=0`), supports simulated future RAM/VRAM upgrades without hardcoded caps, and always returns approximate disclaimers.
+- [x] **Ollama Connection Test & Setup Guidance (`backend/app/api/v1/models.py`):** `POST /api/v1/models/ollama/test` checks CLI binary presence on PATH (`shutil.which`), probes `/api/tags`, reports latency & installed models, and returns actionable manual setup instructions when offline (never auto-installs Ollama).
+- [x] **Per-Mode AI Model Configuration (`backend/app/api/v1/models.py`, `ai/service.py`, `core/validators.py`):** Persists `mode_model_<mode>_provider` and `mode_model_<mode>_model` overrides in SQLite `settings` for all 8 modes (`builder`, `coder`, `debugger`, `architect`, `planner`, `auditor`, `optimizer`, `chat`). Validated provider/model values, live availability flags, single/all reset endpoints, automatic inheritance in `InferenceService.resolve_for_mode()`, and mode-switch pre-selection in `WorkspacePage.tsx` without breaking RAG or project memory.
+- [x] **Model Management REST API (`backend/app/api/v1/models.py`, `schemas/models.py`):** Added `/overview`, `/hardware`, `/gguf/scan`, `/gguf/preferred`, `/ollama/test`, `/advisor/estimate`, `/modes`, `/modes/{mode_id}`, and `/modes/reset`. Updated `/api/v1/health` phase to `phase-9-model-management` and reconciled version to `0.9.0`.
+- [x] **Polished Model Manager UI (`frontend/src/pages/ModelsPage.tsx`):** Tabbed IDE view covering **Model Library**, **GGUF Scanner**, **Ollama Status**, **Hardware Advisor** (with future RAM/VRAM upgrade simulator), and **Per-Mode Models** (8-mode matrix with availability/compatibility pills and reset controls).
+- [x] **Automated Tests:** Added `backend/tests/test_model_management.py` (4 suites covering GGUF scanning, errors, traversal, hardware advisor, upgrade simulation, Ollama online/offline, and per-mode overrides), `frontend/tests/ModelsPage.test.tsx`, and expanded `frontend/tests/apiClient.test.ts`.
+
 ---
 
 ## 3. Verification & Test Status (2026-12-22)
 
 | Check | Status | Notes |
 |---|---|---|
-| `scripts/verify-foundation.ps1` | **Passed (103 passed, 0 failed, 0 skipped)** | Structural checks + `backend/.venv` `pytest` + `vitest` + `tsc -b && vite build` |
-| Backend `pytest` (`backend/.venv`) | **Passed (68 passed, 1 warning)** | Includes Phase 1–8 + hardening/security tests (6.79s). 1 benign `StarletteDeprecationWarning`. |
-| Frontend `vitest` (`npm.cmd test`) | **Passed (8 files, 16/16 tests)** | Includes `ProjectsPage.test.tsx`, `EditorPage.test.tsx`, and Phase 8 API client tests |
-| Frontend `tsc -b && vite build` | **Passed** | Built cleanly (`dist/assets/index-2bgE63Th.js` 242.94 kB / 70.75 kB gzip) |
-| Secret & generated-file scan | **Passed** | Zero secret patterns or forbidden artifacts |
+| `scripts/verify-foundation.ps1` | **Passed (110 passed, 0 failed, 0 skipped)** | Structural checks + `backend/.venv` `pytest` + `vitest` + `tsc -b && vite build` |
+| Backend `pytest` (`backend/.venv`) | **Passed (72 passed, 1 warning)** | Includes Phase 1–9 + hardening/security tests (21.41s). 1 benign `StarletteDeprecationWarning`. |
+| Frontend `vitest` (`npm.cmd test`) | **Passed (9 files, 18/18 tests)** | Includes `ModelsPage.test.tsx` and Phase 9 API client tests |
+| Frontend `tsc -b && vite build` | **Passed** | Built cleanly (`dist/assets/index-DiZulbnw.js` 259.67 kB / 74.57 kB gzip) |
+| Live hardware detection (`detect_hardware()`) | **Verified** | Ryzen 3 3200G (4 logical), 5.9 GB usable RAM (1.2 GB avail), Vega 8 (2.0 GB VRAM), Windows 10 |
+| Secret & generated-file scan | **Passed** | Zero secret patterns, model files, or forbidden artifacts |
 
 ---
 
-## 4. Known Issues & Remaining Items (2026-12-22)
+## 4. Usage Guides (Phase 9)
+
+- **Configure a GGUF Directory:** Open **Model Manager → GGUF Scanner**, enter a single folder path (e.g., `data/models` or `D:\Models\GGUF`), and click **Save & Scan**. Click **Set Preferred** on any readable `.gguf` file. Parent-traversal (`..`) paths are rejected.
+- **Connect Ollama:** Install and start Ollama manually (default `http://127.0.0.1:11434`), open **Model Manager → Ollama Status**, and click **Test Connection**. Pull compact models manually (e.g., `ollama pull qwen2.5-coder:1.5b` or `qwen2.5-coder:3b`).
+- **Per-Mode Model Settings:** Open **Model Manager → Per-Mode Models**, select a provider/model override for any of the 8 modes (or leave blank to inherit the global default), and click **Save Mode Settings**. Use **Reset** or **Reset All Modes** to revert.
+
+---
+
+## 5. Known Issues & Remaining Items (2026-12-22)
 
 1. **No AI Runtime / Model Installed Yet:** Ollama, `llama-server`, and `.gguf` models are not installed on this PC. Live generation awaits user approval & manual installation.
 2. **Generated Luau Scripts Unverified in Studio:** All Game Builder and exported output is explicitly tagged `generated_unverified` / `unverified_in_studio`; direct Roblox Studio sync arrives in Phase 10.
-3. **`llama.cpp` Runtime Execution:** `LlamaCppProvider` discovers local `.gguf` files read-only; live `llama-server` generation arrives in Phase 9.
-4. **Split Python 3.15.3 Host Install:** Benign prefix warning inside `backend/.venv`; `python` on PATH still hits WindowsApps stub (worked around cleanly in `verify-foundation.ps1`).
-5. **Minor Documentation Drift:** `README.md` still summarizes Phase 1 quickstart.
-6. **Phase 9–12 Capabilities (Planned):** Model Management & live `llama.cpp` execution (Phase 9), Studio Bridge (Phase 10), Profiling/E2E (Phase 11), Deployment (Phase 12).
+3. **`llama.cpp` Runtime Execution:** `LlamaCppProvider` discovers and validates local `.gguf` files read-only; live `llama-server` generation is not yet enabled (switch provider to `ollama` for live inference).
+4. **Hardware Compatibility Estimates Are Approximate:** Based on parameter count/file size, quantization, context window, and OS RAM reserve. Windows WMI `AdapterRAM` can cap at ~4 GB for newer GPUs; `nvidia-smi` is preferred when available.
+5. **Split Python 3.15.3 Host Install:** Benign prefix warning inside `backend/.venv`; `python` on PATH still hits WindowsApps stub (worked around cleanly in `verify-foundation.ps1`).
+6. **Minor Documentation Drift:** `README.md` still summarizes Phase 1 quickstart.
+7. **Phase 10–12 Capabilities (Not Started):** Studio Bridge (Phase 10), Profiling/E2E (Phase 11), Deployment (Phase 12).
 
 ---
 
-## 5. Next Priority
+## 6. Next Priority
 
-Proceed to **Phase 9: Model Management** (local `.gguf` scanner UI, Ollama model inspection/advisor, CPU RAM estimator for 6–12 GB hosts, and per-mode adapter/model switching).
+Awaiting user approval before starting **Phase 10: Roblox Studio Integration** (Rojo project sync workflow and optional local Studio companion plugin).

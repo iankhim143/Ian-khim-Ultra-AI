@@ -184,6 +184,161 @@ export interface SettingsMapPayload {
   settings: Record<string, string>;
 }
 
+export type CompatibilityVerdict = "recommended" | "tight_fit" | "too_large" | "unknown";
+
+export interface DiscoveredGgufModelPayload {
+  filename: string;
+  relative_path: string;
+  directory_label: string;
+  size_bytes: number;
+  parameter_hint: string | null;
+  quantization_hint: string | null;
+  modified_at: string | null;
+  accessible: boolean;
+  error: string | null;
+  is_preferred: boolean;
+  compatibility: CompatibilityVerdict;
+  estimated_ram_gb: number | null;
+}
+
+export interface GgufScanPayload {
+  configured_directory: string;
+  resolved_directory: string | null;
+  directory_exists: boolean;
+  accessible: boolean;
+  error_code: string | null;
+  error_message: string | null;
+  preferred_model: string | null;
+  models: DiscoveredGgufModelPayload[];
+  warnings: string[];
+}
+
+export interface PreferredGgufPayload {
+  preferred_model: string;
+  available_in_directory: boolean;
+  message: string;
+}
+
+export interface OllamaTestPayload {
+  base_url: string;
+  binary_installed: boolean;
+  available: boolean;
+  configured_model: string;
+  model_available: boolean;
+  latency_ms: number | null;
+  error_code: string | null;
+  error_message: string | null;
+  models: ModelInfoPayload[];
+  setup_instructions: string[];
+}
+
+export interface DetectedHardwarePayload {
+  cpu_name: string;
+  cpu_architecture: string;
+  logical_cores: number | null;
+  physical_cores: number | null;
+  ram_total_gb: number | null;
+  ram_available_gb: number | null;
+  gpu_name: string | null;
+  gpu_vram_gb: number | null;
+  os_name: string;
+  detection_notes: string[];
+}
+
+export interface CompatibilityEstimateInput {
+  model_name: string;
+  size_bytes?: number | null;
+  parameter_size?: string | null;
+  quantization?: string | null;
+  context_length?: number;
+  override_ram_total_gb?: number | null;
+  override_vram_gb?: number | null;
+}
+
+export interface CompatibilityEstimatePayload {
+  model_name: string;
+  verdict: CompatibilityVerdict;
+  estimated_ram_gb: number | null;
+  weights_ram_gb: number | null;
+  kv_cache_gb: number | null;
+  overhead_gb: number;
+  usable_budget_gb: number | null;
+  headroom_gb: number | null;
+  parameter_hint: string | null;
+  quantization_hint: string | null;
+  context_length: number;
+  recommended_context_length: number;
+  recommended_gpu_layers: number;
+  summary: string;
+  reasons: string[];
+  disclaimer: string;
+}
+
+export interface RecommendedModelPayload {
+  name: string;
+  provider: string;
+  parameter_size: string;
+  quantization: string;
+  approx_size_gb: number;
+  min_ram_gb: number;
+  recommended_context: number;
+  notes: string;
+  installed: boolean;
+}
+
+export interface ModeModelConfigEntryPayload {
+  mode_id: AiMode;
+  mode_name: string;
+  focus: string;
+  override_provider: "ollama" | "llamacpp" | null;
+  override_model: string | null;
+  effective_provider: "ollama" | "llamacpp";
+  effective_model: string;
+  is_custom: boolean;
+  available: boolean;
+  availability_note: string;
+  compatibility: CompatibilityVerdict;
+  estimated_ram_gb: number | null;
+}
+
+export interface ModeModelOverrideInput {
+  mode_id: AiMode;
+  provider: "ollama" | "llamacpp" | null;
+  model: string | null;
+}
+
+export interface ModeModelsPayload {
+  default_provider: "ollama" | "llamacpp";
+  default_model: string;
+  modes: ModeModelConfigEntryPayload[];
+}
+
+export interface LibraryModelEntryPayload {
+  name: string;
+  provider: "ollama" | "llamacpp";
+  source: "ollama" | "local_gguf";
+  size_bytes: number | null;
+  parameter_size: string | null;
+  quantization: string | null;
+  location: string;
+  available: boolean;
+  is_preferred: boolean;
+  compatibility: CompatibilityVerdict;
+  estimated_ram_gb: number | null;
+}
+
+export interface ModelManagementOverviewPayload {
+  hardware: DetectedHardwarePayload;
+  recommendations: RecommendedModelPayload[];
+  advisor_disclaimer: string;
+  ollama: OllamaTestPayload;
+  gguf: GgufScanPayload;
+  library: LibraryModelEntryPayload[];
+  mode_configs: ModeModelsPayload;
+  auto_download_enabled: boolean;
+  llamacpp_execution_ready: boolean;
+}
+
 export interface ModelInfoPayload {
   name: string;
   provider: string;
@@ -772,6 +927,45 @@ export const apiClient = {
     }),
   getInferenceStatus: (signal?: AbortSignal) =>
     requestJson<InferenceStatusPayload>("/api/v1/inference/status", { signal }),
+  getModelManagementOverview: (signal?: AbortSignal) =>
+    requestJson<ModelManagementOverviewPayload>("/api/v1/models/overview", { signal }),
+  getDetectedHardware: (signal?: AbortSignal) =>
+    requestJson<DetectedHardwarePayload>("/api/v1/models/hardware", { signal }),
+  scanGgufModels: (directory?: string | null, saveDirectory = false) =>
+    requestJson<GgufScanPayload>("/api/v1/models/gguf/scan", {
+      method: "POST",
+      body: JSON.stringify({ directory: directory ?? null, save_directory: saveDirectory }),
+    }),
+  setPreferredGgufModel: (filename: string) =>
+    requestJson<PreferredGgufPayload>("/api/v1/models/gguf/preferred", {
+      method: "PUT",
+      body: JSON.stringify({ filename }),
+    }),
+  testOllamaConnection: (baseUrl?: string | null) =>
+    requestJson<OllamaTestPayload>("/api/v1/models/ollama/test", {
+      method: "POST",
+      body: JSON.stringify({ base_url: baseUrl ?? null }),
+    }),
+  estimateModelCompatibility: (payload: CompatibilityEstimateInput) =>
+    requestJson<CompatibilityEstimatePayload>("/api/v1/models/advisor/estimate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getModeModelConfigs: (signal?: AbortSignal) =>
+    requestJson<ModeModelsPayload>("/api/v1/models/modes", { signal }),
+  updateModeModelConfigs: (overrides: ModeModelOverrideInput[]) =>
+    requestJson<ModeModelsPayload>("/api/v1/models/modes", {
+      method: "PUT",
+      body: JSON.stringify({ overrides }),
+    }),
+  resetModeModelConfig: (modeId: AiMode) =>
+    requestJson<ModeModelsPayload>(`/api/v1/models/modes/${encodeURIComponent(modeId)}`, {
+      method: "DELETE",
+    }),
+  resetAllModeModelConfigs: () =>
+    requestJson<ModeModelsPayload>("/api/v1/models/modes/reset", {
+      method: "POST",
+    }),
   listAiModes: (signal?: AbortSignal) =>
     requestJson<AiModesPayload>("/api/v1/inference/modes", { signal }),
   listBuilderGenres: (signal?: AbortSignal) =>

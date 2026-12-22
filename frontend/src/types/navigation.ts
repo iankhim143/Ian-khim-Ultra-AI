@@ -79,8 +79,8 @@ export const NAV_MODULES: NavModule[] = [
     id: "models",
     label: "Model Manager",
     group: "Intelligence & Runtime",
-    description: "Ollama & pluggable local adapters with hardware-safe CPU profiles.",
-    phaseLabel: "Phase 4",
+    description: "Local GGUF library, Ollama connection test, hardware advisor & per-mode model settings.",
+    phaseLabel: "Live",
     status: "live",
   },
   {

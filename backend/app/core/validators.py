@@ -91,9 +91,29 @@ def validate_setting_value(key: str, raw_value: str) -> str:
             )
         return normalized
 
-    if key == "default_model":
+    if key == "default_model" or key == "preferred_gguf_model" or (
+        key.startswith("mode_model_") and key.endswith("_model")
+    ):
         if not value or len(value) > 120:
-            raise ValidationDomainError("default_model must be between 1 and 120 characters.")
+            raise ValidationDomainError(f"{key} must be between 1 and 120 characters.")
+        return value
+
+    if key.startswith("mode_model_") and key.endswith("_provider"):
+        normalized = value.lower()
+        if normalized not in _ALLOWED_PROVIDERS:
+            raise ValidationDomainError(
+                f"Invalid provider '{value}' for '{key}'. Allowed: ollama, llamacpp."
+            )
+        return normalized
+
+    if key == "gguf_models_dir":
+        if not value or len(value) > 400:
+            raise ValidationDomainError("gguf_models_dir must be between 1 and 400 characters.")
+        parts = re.split(r"[/\\]+", value)
+        if any(part == ".." for part in parts):
+            raise ValidationDomainError(
+                "Parent directory traversal ('..') is not allowed in gguf_models_dir."
+            )
         return value
 
     if key in _INT_SETTING_BOUNDS:

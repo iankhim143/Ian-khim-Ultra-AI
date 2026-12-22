@@ -195,4 +195,37 @@ describe("apiClient", () => {
       },
     ]);
   });
+
+  it("supports Phase 9 Model Management API wrappers", async () => {
+    const calls: Array<{ url: string; method: string }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        calls.push({ url: String(input), method: init?.method ?? "GET" });
+        return { ok: true, status: 200, json: async () => ({}) };
+      })
+    );
+
+    await apiClient.getModelManagementOverview();
+    await apiClient.scanGgufModels("data/models", true);
+    await apiClient.setPreferredGgufModel("qwen.gguf");
+    await apiClient.testOllamaConnection("http://127.0.0.1:11434");
+    await apiClient.estimateModelCompatibility({ model_name: "qwen2.5-coder:3b" });
+    await apiClient.updateModeModelConfigs([
+      { mode_id: "coder", provider: "ollama", model: "qwen2.5-coder:1.5b" },
+    ]);
+    await apiClient.resetModeModelConfig("coder");
+    await apiClient.resetAllModeModelConfigs();
+
+    expect(calls).toEqual([
+      { url: "http://127.0.0.1:8000/api/v1/models/overview", method: "GET" },
+      { url: "http://127.0.0.1:8000/api/v1/models/gguf/scan", method: "POST" },
+      { url: "http://127.0.0.1:8000/api/v1/models/gguf/preferred", method: "PUT" },
+      { url: "http://127.0.0.1:8000/api/v1/models/ollama/test", method: "POST" },
+      { url: "http://127.0.0.1:8000/api/v1/models/advisor/estimate", method: "POST" },
+      { url: "http://127.0.0.1:8000/api/v1/models/modes", method: "PUT" },
+      { url: "http://127.0.0.1:8000/api/v1/models/modes/coder", method: "DELETE" },
+      { url: "http://127.0.0.1:8000/api/v1/models/modes/reset", method: "POST" },
+    ]);
+  });
 });

@@ -7,14 +7,14 @@ const MOCK_HEALTH: HealthPayload = {
   status: "ok",
   app_name: "IANKHIM ULTRA",
   tagline: "Your Roblox Development Intelligence",
-  version: "0.8.0",
-  phase: "phase-8-project-export",
+  version: "0.9.0",
+  phase: "phase-9-model-management",
   deployment_mode: "local",
 };
 
 const MOCK_SYSTEM: SystemInfoPayload = {
   app_name: "IANKHIM ULTRA",
-  version: "0.8.0",
+  version: "0.9.0",
   environment: "development",
   deployment_mode: "local",
   inference_provider: "ollama",
@@ -70,6 +70,70 @@ function mockOnlineBackend() {
       }
       if (url.endsWith("/api/v1/builder/genres")) {
         return { ok: true, status: 200, json: async () => [] };
+      }
+      if (url.endsWith("/api/v1/models/modes")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            default_provider: "ollama",
+            default_model: "qwen2.5-coder:3b",
+            modes: [],
+          }),
+        };
+      }
+      if (url.endsWith("/api/v1/models/overview")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            hardware: {
+              cpu_name: "Test CPU",
+              cpu_architecture: "AMD64",
+              logical_cores: 4,
+              physical_cores: null,
+              ram_total_gb: 8.0,
+              ram_available_gb: 5.9,
+              gpu_name: null,
+              gpu_vram_gb: null,
+              os_name: "Windows 10",
+              detection_notes: [],
+            },
+            recommendations: [],
+            advisor_disclaimer: "Approximate.",
+            ollama: {
+              base_url: "http://127.0.0.1:11434",
+              binary_installed: false,
+              available: false,
+              configured_model: "qwen2.5-coder:3b",
+              model_available: false,
+              latency_ms: null,
+              error_code: "provider_unavailable",
+              error_message: "Offline",
+              models: [],
+              setup_instructions: [],
+            },
+            gguf: {
+              configured_directory: "data/models",
+              resolved_directory: "data/models",
+              directory_exists: true,
+              accessible: true,
+              error_code: null,
+              error_message: null,
+              preferred_model: null,
+              models: [],
+              warnings: [],
+            },
+            library: [],
+            mode_configs: {
+              default_provider: "ollama",
+              default_model: "qwen2.5-coder:3b",
+              modes: [],
+            },
+            auto_download_enabled: false,
+            llamacpp_execution_ready: false,
+          }),
+        };
       }
       if (url.endsWith("/api/v1/inference/status")) {
         return {

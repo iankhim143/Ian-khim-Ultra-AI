@@ -1,7 +1,8 @@
 """Orchestration service for hardware-aware, provider-independent local inference."""
 
 from collections.abc import AsyncIterator, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from pathlib import Path
 from urllib.parse import urlparse
 
 from app.ai.base import InferenceProvider
@@ -84,6 +85,14 @@ class InferenceService:
         self.db = db
         self._provider_factory = provider_factory or self._default_factory
 
+    def _resolve_models_dir(self) -> Path:
+        if self.db.is_ready:
+            saved = SettingsService(self.db).get_all()
+            custom_dir = saved.get("gguf_models_dir", "").strip()
+            if custom_dir:
+                return Path(custom_dir)
+        return self.settings.models_dir
+
     def _default_factory(
         self,
         provider_name: str,
@@ -94,7 +103,7 @@ class InferenceService:
             provider_name,
             ollama_base_url=ollama_base_url,
             llamacpp_base_url=llamacpp_base_url,
-            models_dir=self.settings.models_dir,
+            models_dir=self._resolve_models_dir(),
         )
 
     def resolve_config(self) -> EffectiveInferenceConfig:
@@ -173,6 +182,24 @@ class InferenceService:
             timeout_seconds=float(self.settings.inference_timeout_seconds),
             keep_alive=self.settings.ollama_keep_alive,
         )
+
+    def resolve_for_mode(
+        self, cfg: EffectiveInferenceConfig, mode_id: str | None
+    ) -> EffectiveInferenceConfig:
+        """Apply persisted per-mode provider/model overrides when configured."""
+        if not mode_id or not self.db.is_ready:
+            return cfg
+        normalized_mode = mode_id.strip().lower()
+        if normalized_mode not in AI_MODE_REGISTRY:
+            return cfg
+        saved = SettingsService(self.db).get_all()
+        prov_raw = saved.get(f"mode_model_{normalized_mode}_provider", "").strip().lower()
+        model_raw = saved.get(f"mode_model_{normalized_mode}_model", "").strip()
+        next_provider = prov_raw if prov_raw in ("ollama", "llamacpp") else cfg.provider
+        next_model = model_raw or cfg.default_model
+        if next_provider == cfg.provider and next_model == cfg.default_model:
+            return cfg
+        return replace(cfg, provider=next_provider, default_model=next_model)
 
     def _get_provider(self, cfg: EffectiveInferenceConfig) -> InferenceProvider:
         return self._provider_factory(
@@ -296,7 +323,7 @@ class InferenceService:
         rag_domain: str | None = None,
         rag_domains: list[str] | None = None,
     ) -> tuple[InferenceResponse, OrchestratedPrompt]:
-        cfg = self.resolve_config()
+        cfg = self.resolve_for_mode(self.resolve_config(), mode_id)
         orchestrated, options = self._build_messages_and_options(
             cfg,
             mode_id=mode_id,
@@ -355,7 +382,7 @@ class InferenceService:
         rag_domain: str | None = None,
         rag_domains: list[str] | None = None,
     ) -> tuple[InferenceOptions, OrchestratedPrompt, AsyncIterator[StreamChunk]]:
-        cfg = self.resolve_config()
+        cfg = self.resolve_for_mode(self.resolve_config(), mode_id)
         orchestrated, options = self._build_messages_and_options(
             cfg,
             mode_id=mode_id,

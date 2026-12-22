@@ -28,6 +28,7 @@ export function WorkspacePage() {
   const { status, loading: statusLoading, error: statusError, refresh } = inference;
 
   const [modeSpecs, setModeSpecs] = useState<AiModeSpecPayload[]>([]);
+  const [modeModelOverrides, setModeModelOverrides] = useState<Record<string, string>>({});
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [selectedModeId, setSelectedModeId] = useState(AI_MODES[0].id);
   const [selectedModel, setSelectedModel] = useState("");
@@ -53,15 +54,25 @@ export function WorkspacePage() {
     const controller = new AbortController();
     void (async () => {
       try {
-        const [modesRes, projectsRes] = await Promise.all([
+        const [modesRes, projectsRes, modeModelsRes] = await Promise.all([
           apiClient.listAiModes(controller.signal).catch(() => null),
           apiClient.listProjects(controller.signal).catch(() => null),
+          apiClient.getModeModelConfigs(controller.signal).catch(() => null),
         ]);
         if (modesRes && Array.isArray(modesRes.modes) && modesRes.modes.length > 0) {
           setModeSpecs(modesRes.modes);
         }
         if (Array.isArray(projectsRes)) {
           setProjects(projectsRes);
+        }
+        if (modeModelsRes && Array.isArray(modeModelsRes.modes)) {
+          const map: Record<string, string> = {};
+          for (const entry of modeModelsRes.modes) {
+            if (entry.override_model) {
+              map[entry.mode_id] = entry.override_model;
+            }
+          }
+          setModeModelOverrides(map);
         }
       } catch {
         // Fallback silently to static mode metadata when backend is unreachable.
@@ -247,7 +258,15 @@ export function WorkspacePage() {
                 type="button"
                 className={`mode-card ${mode.id === activeMode.id ? "mode-card--active" : ""}`}
                 aria-pressed={mode.id === activeMode.id}
-                onClick={() => setSelectedModeId(mode.id)}
+                onClick={() => {
+                  setSelectedModeId(mode.id);
+                  const overrideModel = modeModelOverrides[mode.id];
+                  if (overrideModel) {
+                    setSelectedModel(overrideModel);
+                  } else if (status?.configured_model) {
+                    setSelectedModel(status.configured_model);
+                  }
+                }}
               >
                 <div className="mode-card-name">{mode.name}</div>
                 <div className="mode-card-focus">{mode.focus}</div>

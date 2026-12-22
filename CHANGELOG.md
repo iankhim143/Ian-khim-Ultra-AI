@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.0-phase9] - 2026-12-22
+
+### Added
+- Implemented safe local GGUF directory management (`backend/app/ai/gguf_manager.py`): bounded-depth scanning, path validation rejecting `..`/null/control chars, symlink skipping, readability probing, filename parameter/quantization hints, and graceful missing/inaccessible/empty folder handling.
+- Implemented hardware detection and conservative compatibility advisor (`backend/app/ai/advisor.py`): stdlib CPU/RAM/GPU/VRAM probing (`winreg`, `/proc/cpuinfo`, `nvidia-smi`/Windows CIM fallback), RAM footprint estimation (weights + KV cache + OS overhead), CPU-only recommendation for GPUs under 4 GB VRAM, upgrade simulation overrides, conservative catalog suggestions, and approximate disclaimers.
+- Added Phase 9 Model Management REST API (`backend/app/api/v1/models.py`, `backend/app/schemas/models.py`): `/overview`, `/hardware`, `/gguf/scan`, `/gguf/preferred`, `/ollama/test` (with CLI binary detection & setup instructions), `/advisor/estimate`, `/modes`, `/modes/{mode_id}`, and `/modes/reset`.
+- Wired per-mode provider/model overrides (`mode_model_<mode>_provider`, `mode_model_<mode>_model`) and `gguf_models_dir` / `preferred_gguf_model` validation into `backend/app/core/validators.py` and `InferenceService.resolve_for_mode()`.
+- Built tabbed `frontend/src/pages/ModelsPage.tsx` (Model Library, GGUF Scanner, Ollama Status, Hardware Advisor, Per-Mode Models), extended `apiClient.ts`, and updated `WorkspacePage.tsx` to pre-select configured per-mode models when switching modes.
+- Added `backend/tests/test_model_management.py`, `frontend/tests/ModelsPage.test.tsx`, and Phase 9 assertions in `frontend/tests/apiClient.test.ts`.
+
+### Changed / Fixed
+- Reconciled platform version to `0.9.0` and updated `/api/v1/health` phase to `phase-9-model-management`.
+- Updated `scripts/verify-foundation.ps1` and marked `Model Manager` navigation item as `Live`.
+
+### Verified
+- `scripts/verify-foundation.ps1`: **110 passed, 0 failed, 0 skipped**.
+- Backend `pytest`: **72 passed, 1 warning** (21.41s); Frontend `vitest`: **9 files, 18/18 passed**; `tsc -b && vite build`: **passed**.
+- Live `detect_hardware()` confirmed: `AMD Ryzen 3 3200G with Radeon Vega Graphics` (4 logical cores), `5.9 GB` usable RAM (`1.2 GB` avail), `AMD Radeon(TM) Vega 8 Graphics` (`2.0 GB` VRAM), `Windows 10`.
+
 ## [0.8.0-phase8] - 2026-12-22
 
 ### Added

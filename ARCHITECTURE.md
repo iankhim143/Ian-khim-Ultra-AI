@@ -1,7 +1,7 @@
 # ARCHITECTURE — IANKHIM ULTRA
 
 > **Tagline:** *Your Roblox Development Intelligence*  
-> **Version:** 0.8.0-phase8 (Phases 1–8 implemented and verified; live inference awaits local model install)  
+> **Version:** 0.9.0-phase9 (Phases 1–9 implemented and verified; live inference awaits local model install)  
 > **Last Updated:** 2026-12-22
 
 ---
@@ -109,10 +109,12 @@ Ian-khim-Ultra-AI-main/
 │   │   │   ├── base.py             # Abstract InferenceProvider ABC
 │   │   │   ├── exceptions.py       # ProviderUnavailable / ModelNotFound / Timeout
 │   │   │   ├── hardware.py         # Configurable CPU/Ryzen profiles + RAM probe
+│   │   │   ├── gguf_manager.py     # Phase 9: safe bounded-depth GGUF scanner
+│   │   │   ├── advisor.py          # Phase 9: hardware detector & RAM/VRAM advisor
 │   │   │   ├── modes.py            # Phase 6: 8 specialized mode specs & output contracts
 │   │   │   ├── orchestrator.py     # Phase 6: ModeOrchestrator (auto RAG domains + memory)
 │   │   │   ├── registry.py         # Provider factory
-│   │   │   ├── service.py          # InferenceService (.env + SQLite overrides + orchestrator)
+│   │   │   ├── service.py          # InferenceService (.env + SQLite + per-mode overrides)
 │   │   │   ├── types.py            # ChatMessage, ModelInfo, StreamChunk, etc.
 │   │   │   └── providers/          # ollama.py (live), llamacpp.py (Phase 9 stub)
 │   │   ├── api/v1/
@@ -121,6 +123,7 @@ Ian-khim-Ultra-AI-main/
 │   │   │   ├── builder.py          # Phase 7: /genres, /preview, /generate, /projects/{id}/validate
 │   │   │   ├── inference.py        # /status, /models, /profiles, /modes, /generate, /stream (RAG)
 │   │   │   ├── knowledge.py        # /stats, /documents, /search, /reindex (SQLite FTS5)
+│   │   │   ├── models.py           # Phase 9: /overview, /gguf/*, /ollama/test, /hardware, /advisor, /modes
 │   │   │   ├── projects.py         # Projects, files (incl. PATCH rename), memories, & ZIP export
 │   │   │   ├── conversations.py    # Conversations & messages CRUD
 │   │   │   └── settings.py         # Non-secret SQLite settings CRUD
@@ -133,7 +136,7 @@ Ian-khim-Ultra-AI-main/
 │   │   │   ├── query.py            # Syntax-safe FTS5 query sanitizer
 │   │   │   └── service.py          # Incremental SHA-256 indexer, BM25 search, citations
 │   │   ├── core/
-│   │   │   ├── config.py           # Typed pydantic-settings config (v0.8.0)
+│   │   │   ├── config.py           # Typed pydantic-settings config (v0.9.0)
 │   │   │   ├── exceptions.py       # Structured API error handling
 │   │   │   ├── logging.py          # Console + rotating file logs
 │   │   │   ├── security.py         # Constant-time SERVER_ACCESS_TOKEN middleware
@@ -142,9 +145,9 @@ Ian-khim-Ultra-AI-main/
 │   │   │   ├── connection.py       # DatabaseManager (SQLite WAL + FK)
 │   │   │   ├── dependencies.py     # FastAPI get_db dependency
 │   │   │   └── migrations.py       # Versioned migrations 001 (core) & 002 (FTS5 KB)
-│   │   ├── schemas/                # health, builder, inference, knowledge, projects, conversations, settings
+│   │   ├── schemas/                # health, builder, inference, knowledge, models, projects, conversations, settings
 │   │   └── services/               # common, project, export, conversation, settings
-│   └── tests/                      # conftest + 10 unit/API/DB/RAG/mode/builder/export test modules
+│   └── tests/                      # conftest + 11 unit/API/DB/RAG/mode/builder/export/model test modules
 ├── frontend/
 │   ├── .env.example
 │   ├── index.html
@@ -164,10 +167,10 @@ Ian-khim-Ultra-AI-main/
 │   │   ├── services/apiClient.ts
 │   │   ├── types/navigation.ts
 │   │   ├── components/             # Icons, LuauCodeHighlighter, ModuleNotice, Sidebar, StatusBar, TopBar
-│   │   ├── pages/                  # DashboardPage, EditorPage, GameBuilderPage, KnowledgePage, ModulePages, WorkspacePage, ProjectsPage, SettingsPage
+│   │   ├── pages/                  # DashboardPage, EditorPage, GameBuilderPage, KnowledgePage, ModelsPage, ModulePages, WorkspacePage, ProjectsPage, SettingsPage
 │   │   ├── utils/                  # robloxTree.ts (virtual Explorer tree & download helper)
 │   │   └── styles/                 # tokens.css, layout.css
-│   └── tests/                      # setup, env, apiClient, App, EditorPage, GameBuilderPage, KnowledgePage, ProjectsPage, WorkspacePage
+│   └── tests/                      # setup, env, apiClient, App, EditorPage, GameBuilderPage, KnowledgePage, ModelsPage, ProjectsPage, WorkspacePage
 ├── knowledge/                      # 11 curated Roblox/Luau Markdown docs (Phase 5 corpus)
 │   └── README.md
 └── scripts/
